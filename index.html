@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Tax Return Practice 2026</title>
+  <!-- Fonts from Google: Fredoka for headings, Nunito Sans for everything else -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== TOP BAR: title, client buttons, and action buttons ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>Tax Return Practice</h1>
+      <span class="year-badge">Tax year 2026</span>
+    </div>
+
+    <!-- One button per client. app.js fills this in. -->
+    <nav id="client-tabs" class="client-tabs" aria-label="Choose a client"></nav>
+
+    <div class="actions">
+      <button id="btn-check" class="btn btn-primary">Check my work</button>
+      <button id="btn-answers" class="btn">Show answers</button>
+      <button id="btn-clear" class="btn btn-quiet">Start over</button>
+    </div>
+  </header>
+
+  <!-- Score message after "Check my work" -->
+  <div id="score" class="score" hidden></div>
+
+  <!-- ===== MAIN AREA: client info on the left, the 1040 on the right ===== -->
+  <main class="workspace">
+
+    <!-- LEFT SIDE -->
+    <section class="left-col">
+
+      <!-- The client's story -->
+      <div class="card story-card">
+        <h2 id="client-name">Client</h2>
+        <p id="client-story"></p>
+        <p class="facts">Filing status: <b>Single</b> &nbsp;|&nbsp; Digital assets in 2026: <b>No</b></p>
+      </div>
+
+      <!-- The 4 steps, as a reminder -->
+      <div class="card steps-card">
+        <h2>The 1040 in four steps</h2>
+        <ol class="steps">
+          <li><span class="tag tag-copy">Copy</span> Line 1a = W-2 Box 1. Line 25a = W-2 Box 2.</li>
+          <li><span class="tag tag-subtract">Subtract</span> Line 12 = $16,100. Line 15 = Line 1a minus Line 12.</li>
+          <li><span class="tag tag-compare">Compare</span> Line 24 is given. Compare it to Line 25a.</li>
+          <li><span class="tag tag-answer">Answer</span> Paid more: refund on Line 34. Paid less: you owe on Line 37.</li>
+        </ol>
+      </div>
+
+      <!-- The W-2. app.js draws it here. -->
+      <div id="w2"></div>
+    </section>
+
+    <!-- RIGHT SIDE: the practice Form 1040 -->
+    <section class="right-col">
+      <div class="form1040">
+
+        <!-- PAGE 1 -->
+        <div class="f-page">
+          <div class="practice-stamp">PRACTICE</div>
+
+          <!-- Form title row -->
+          <div class="f-title">
+            <div class="f-title-left">
+              <div class="f-formno">Form <b>1040</b></div>
+              <div class="f-small">Practice copy</div>
+            </div>
+            <div class="f-title-mid">
+              <div class="f-agency">Department of the Treasury, Internal Revenue Service</div>
+              <div class="f-name">U.S. Individual Income Tax Return</div>
+            </div>
+            <div class="f-title-right">
+              <div class="f-yr">20<b>26</b></div>
+              <div class="f-small">For classroom practice only. Not an official IRS form.</div>
+            </div>
+          </div>
+          <div class="f-row f-small f-period">For the year Jan. 1 to Dec. 31, 2026</div>
+
+          <!-- Name and address -->
+          <div class="f-grid name-grid">
+            <label class="f-cell w40">Your first name and middle initial
+              <input id="h-first" data-field="first" autocomplete="off">
+            </label>
+            <label class="f-cell w35">Last name
+              <input id="h-last" data-field="last" autocomplete="off">
+            </label>
+            <label class="f-cell w25">Your social security number
+              <input id="h-ssn" data-field="ssn" autocomplete="off" placeholder="###-XX-XXXX">
+            </label>
+            <label class="f-cell w40 shaded">If joint return, spouse's first name and middle initial
+              <input disabled>
+            </label>
+            <label class="f-cell w35 shaded">Last name
+              <input disabled>
+            </label>
+            <label class="f-cell w25 shaded">Spouse's social security number
+              <input disabled>
+            </label>
+            <label class="f-cell w75">Home address (number and street)
+              <input id="h-address" data-field="address" autocomplete="off">
+            </label>
+            <label class="f-cell w25">Apt. no.
+              <input id="h-apt" data-field="apt" autocomplete="off">
+            </label>
+            <label class="f-cell w50">City, town, or post office
+              <input id="h-city" data-field="city" autocomplete="off">
+            </label>
+            <label class="f-cell w25">State
+              <input id="h-state" data-field="state" autocomplete="off">
+            </label>
+            <label class="f-cell w25">ZIP code
+              <input id="h-zip" data-field="zip" autocomplete="off">
+            </label>
+          </div>
+
+          <!-- Filing status -->
+          <div class="f-section">
+            <div class="f-side">Filing Status</div>
+            <div class="f-body" id="h-status" data-field="status">
+              <div class="f-small">Check only one box.</div>
+              <label><input type="radio" name="status" value="single"> Single</label>
+              <label><input type="radio" name="status" value="mfj"> Married filing jointly</label>
+              <label><input type="radio" name="status" value="mfs"> Married filing separately</label>
+              <label><input type="radio" name="status" value="hoh"> Head of household</label>
+              <label><input type="radio" name="status" value="qss"> Qualifying surviving spouse</label>
+            </div>
+          </div>
+
+          <!-- Digital assets -->
+          <div class="f-section">
+            <div class="f-side">Digital Assets</div>
+            <div class="f-body" id="h-digital" data-field="digital">
+              At any time during 2026, did you receive, sell, exchange, or otherwise dispose of a digital asset?
+              <label><input type="radio" name="digital" value="yes"> Yes</label>
+              <label><input type="radio" name="digital" value="no"> No</label>
+            </div>
+          </div>
+
+          <!-- Standard deduction / dependent -->
+          <div class="f-section">
+            <div class="f-side">Standard Deduction</div>
+            <div class="f-body" id="h-dependent" data-field="dependent">
+              Someone can claim:
+              <label><input type="checkbox" id="dep-you"> You as a dependent</label>
+              <label class="greyed"><input type="checkbox" disabled> Your spouse as a dependent</label>
+            </div>
+          </div>
+
+          <!-- Income lines 1a to 15. app.js builds these rows. -->
+          <div class="f-lines-wrap">
+            <div class="f-sidebar">
+              <div class="sd-box">
+                <b>Standard Deduction for</b>
+                <div>Single or Married filing separately, <b>$16,100</b></div>
+              </div>
+            </div>
+            <div id="page1-lines" class="f-lines"></div>
+          </div>
+          <div class="f-foot">Practice copy. Page 1</div>
+        </div>
+
+        <!-- PAGE 2 -->
+        <div class="f-page">
+          <div class="practice-stamp">PRACTICE</div>
+          <div class="f-row f-small">Form 1040 (2026) &nbsp; Page 2</div>
+          <div class="f-lines-wrap">
+            <div class="f-sidebar"></div>
+            <div id="page2-lines" class="f-lines"></div>
+          </div>
+          <div class="f-foot">Practice copy. Page 2</div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Load the client data first, then the program that uses it -->
+  <script src="clients.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
