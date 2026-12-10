@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Who can read and write what.
+// - Only verified @greermiddlecollege.org Google accounts get in.
+// - Each student reads and writes only their own document: users/{their uid}.
+// - The teacher can read every student's document (never write them).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function fromSchool() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@greermiddlecollege[.]org$');
+    }
+
+    function isTeacher() {
+      return fromSchool() && request.auth.token.email.lower() == 'bweaver@greermiddlecollege.org';
+    }
+
+    match /users/{uid} {
+      allow read: if isTeacher() || (fromSchool() && request.auth.uid == uid);
+
+      allow create, update: if fromSchool()
+        && request.auth.uid == uid
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.keys().hasOnly(['name', 'email', 'lastActive', 'lastClient', 'progress']);
+
+      allow delete: if false;
+    }
+  }
+}

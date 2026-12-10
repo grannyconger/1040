@@ -22,11 +22,13 @@
 
 body {
   margin: 0;
-  min-width: 1280px;               /* desktop only */
   font-family: "Nunito Sans", Arial, sans-serif;
   color: var(--ink);
   background: #E9ECEF;
 }
+
+body.app-on { min-width: 1280px; }   /* the practice is desktop only; sign-in works anywhere */
+[hidden] { display: none !important; }
 
 h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
 
@@ -43,8 +45,15 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
   background: white;
   border-bottom: 1px solid #CCD;
 }
-.brand { display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; flex-direction: column; gap: 2px; }
 .brand h1 { margin: 0; font-size: 24px; color: var(--blue); }
+
+/* Signed-in name, save status, and Sign out under the title */
+.who { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #555B66; }
+#who-name { font-weight: 700; color: var(--ink); margin-right: 6px; }
+.save-status { margin-right: 4px; }
+.save-status.bad { color: #8A4B00; font-weight: 800; }
+.btn-text.small { font-size: 13px; padding: 2px 6px; text-decoration: none; }
 
 /* Client buttons. The active one is outlined, so "Check my work" is the only solid button. */
 .client-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; }
@@ -263,3 +272,112 @@ input.fix, .f-line.input .amount.fix, .fix { outline: 3px solid var(--fix); }
 }
 .f-cell .answer, .f-body .answer { text-align: left; padding-left: 0; }
 .f-body .answer { display: inline; margin-left: 10px; }
+
+
+/* =================================================================
+   SIGN-IN SCREEN
+   A big 1040 on ruled form paper, with the sign-in on a tear-off stub
+   (like the payment voucher at the bottom of a real return).
+   ================================================================= */
+.signin {
+  --paper: #EEF2F7;
+  --rule: #C9D3E3;
+  --navy: #14213D;
+  --highlight: #FFE45C;
+  position: fixed; inset: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  background: var(--paper);
+  color: var(--navy);
+  overflow: hidden;
+}
+
+/* Left: ruled paper with the lines students fill in */
+.sheet {
+  position: relative; overflow: hidden;
+  background:
+    linear-gradient(to right, transparent 92px, var(--rule) 92px, var(--rule) 93px, transparent 93px),
+    repeating-linear-gradient(to bottom, transparent 0 47px, var(--rule) 47px 48px);
+}
+.ruling {
+  list-style: none; margin: 0; padding: 48px 0 0;
+  font-size: 15px; color: #5A6785;
+}
+.ruling li { height: 48px; display: flex; align-items: center; }
+.ruling b {
+  width: 92px; padding-right: 16px; text-align: right;
+  font-family: "Archivo", Arial, sans-serif; font-weight: 700; color: var(--navy);
+}
+
+/* The big 1040, cut off at the bottom-left edge, with one highlighter stroke behind it */
+.big-form {
+  position: absolute; left: -0.04em; bottom: -0.2em;
+  font-size: min(42vw, 78vh);
+  line-height: 1;
+}
+.big-num {
+  position: relative;
+  font-family: "Archivo", Arial Narrow, sans-serif;
+  font-weight: 800; font-stretch: 62%;
+  letter-spacing: -0.03em;
+  color: var(--navy);
+}
+.hl {
+  position: absolute; left: 0.04em; right: -0.02em; top: 0.48em; height: 0.3em;
+  background: var(--highlight);
+  transform-origin: left center;
+  animation: swipe 700ms cubic-bezier(.3,.7,.2,1) 250ms both;
+}
+@keyframes swipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .hl { animation: none; } }
+
+/* Right: the stub. Its left edge is perforated. */
+.stub {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 48px 48px 48px 56px;
+  background: white;
+}
+.stub::before {             /* the perforation: a column of paper-colored holes */
+  content: ""; position: absolute; left: -5px; top: 0; bottom: 0; width: 10px;
+  background: radial-gradient(circle, var(--paper) 4px, transparent 4.5px) 0 0 / 10px 18px repeat-y;
+}
+.stub::after {              /* the fold line beside the holes */
+  content: ""; position: absolute; left: 14px; top: 0; bottom: 0;
+  border-left: 1px dashed var(--rule);
+}
+.stub h1 {
+  margin: 0 0 12px;
+  font-family: "Archivo", Arial, sans-serif; font-weight: 800; font-stretch: 75%;
+  font-size: 44px; line-height: 1.02; letter-spacing: -0.01em;
+  color: var(--navy);
+}
+.lede { margin: 0 0 28px; font-size: 17px; line-height: 1.5; max-width: 32ch; }
+
+/* Google's light sign-in button */
+.google-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; height: 48px; padding: 0 16px;
+  font-family: Roboto, Arial, sans-serif; font-size: 16px; font-weight: 500; color: #1F1F1F;
+  background: white; border: 1px solid #747775; border-radius: 4px; cursor: pointer;
+}
+.google-btn:hover { background: #F6F8FC; }
+.google-btn:active { background: #EDF0F5; }
+.google-btn:focus-visible { outline: 3px solid #8FA0F0; outline-offset: 2px; }
+.google-btn:disabled { cursor: default; color: #5F6368; background: white; }
+.g-logo { width: 20px; height: 20px; flex: none; }
+
+.fine { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #5A6785; }
+.signin-msg {
+  margin: 18px 0 0; padding: 10px 12px;
+  background: #FFF4D6; border-left: 4px solid var(--fix);
+  font-size: 14px; font-weight: 700; color: #6B3D00;
+}
+
+/* Narrow screens: the stub sits on top of the paper */
+@media (max-width: 760px) {
+  .signin { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .ruling li:nth-child(n+5) { display: none; }   /* room for the 1040 on small screens */
+  .stub { padding: 32px 24px; }
+  .stub::before, .stub::after { display: none; }
+  .big-form { font-size: 62vw; }
+}

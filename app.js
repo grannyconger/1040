@@ -2,6 +2,7 @@
 // This file makes the page work:
 //   1. Draws the client buttons, the W-2 and the 1040 lines
 //   2. Checks the student's answers when they click "Check my work"
+//      and saves each attempt to the student's account (through main.js)
 //   3. Shows the answers in red when they click "Show answers"
 
 // ---------- Settings ----------
@@ -123,24 +124,25 @@ function answersFor(c) {
 }
 
 
-// ---------- Saving work in the browser ----------
-// Each client's typed answers are saved as the student types, so switching
-// clients or reloading the page never loses work. Finished clients are saved too.
-// Saved data looks like: { entries: { "0": { "h-first": "Jordan R", ... } }, done: [0, 3] }
-const SAVE_KEY = "tax1040-practice-2026";
+// ---------- Saving work to the student's account ----------
+// main.js signs the student in, loads their saved progress from Firestore,
+// then calls startPractice(store). The store saves back to Firestore:
+//   store.progress                 { "0": { entries, done, attempts, best, last, total, history }, ... }
+//   store.lastClient               the client they were last working on
+//   store.saveEntries(i, entries)  saves what's typed for client i
+//   store.recordCheck(i, p, try)   saves one "Check my work" attempt for client i
+//   store.clearEntries(i)          erases what's typed for client i
+let store = null;
 
-function loadSaved() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && s.entries && Array.isArray(s.done)) return s;
-  } catch (e) { /* bad or missing data: start fresh */ }
-  return { entries: {}, done: [] };
+function progressFor(i) {
+  if (!store.progress[i]) store.progress[i] = {};
+  return store.progress[i];
 }
-let saved = loadSaved();
-
-function writeSaved() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); }
-  catch (e) { /* private browsing or storage full: work still runs, just isn't saved */ }
+function isDone(i) { return !!(store.progress[i] && store.progress[i].done); }
+function doneCount() {
+  let n = 0;
+  CLIENTS.forEach(function (c, i) { if (isDone(i)) n++; });
+  return n;
 }
 
 // Read everything the student has entered on the form right now
@@ -165,9 +167,24 @@ function fillEntries(e) {
   document.getElementById("dep-you").checked = !!e.dep;
 }
 
+let saveTimer = null;
+let saveFor = null;     // which client is waiting to be saved
+
 function saveCurrent() {
-  saved.entries[current] = readEntries();
-  writeSaved();
+  progressFor(current).entries = readEntries();
+  if (saveFor !== null && saveFor !== current) flushSave();
+  saveFor = current;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 700);
+}
+
+// Save right now anything still waiting
+function flushSave() {
+  clearTimeout(saveTimer);
+  if (saveFor === null) return;
+  const i = saveFor;
+  saveFor = null;
+  store.saveEntries(i, progressFor(i).entries);
 }
 
 
@@ -178,10 +195,9 @@ function drawTabs() {
   nav.innerHTML = "";
   CLIENTS.forEach(function (c, i) {
     const b = document.createElement("button");
-    const isDone = saved.done.includes(i);
     b.className = "tab" + (i === current ? " active" : "");
     if (i === current) b.setAttribute("aria-current", "true");
-    b.innerHTML = (isDone ? '<span class="done-mark" aria-label="done">&#10003;</span>' : "") +
+    b.innerHTML = (isDone(i) ? '<span class="done-mark" aria-label="done">&#10003;</span>' : "") +
       (i + 1) + ". " + c.first.split(" ")[0];
     b.addEventListener("click", function () {
       if (i === current) return;
@@ -190,10 +206,10 @@ function drawTabs() {
     });
     nav.appendChild(b);
   });
-  if (saved.done.length > 0) {
+  if (doneCount() > 0) {
     const p = document.createElement("span");
     p.className = "progress";
-    p.textContent = saved.done.length + " of " + CLIENTS.length + " done";
+    p.textContent = doneCount() + " of " + CLIENTS.length + " done";
     nav.appendChild(p);
   }
 }
@@ -299,6 +315,7 @@ function drawLines(list, boxId, c) {
 
 // ---------- Show a client (called when a client button is clicked) ----------
 function showClient() {
+  flushSave();
   const c = CLIENTS[current];
 
   drawTabs();
@@ -310,7 +327,7 @@ function showClient() {
   drawLines(PAGE2_LINES, "page2-lines", c);
   disarmStartOver();
   clearMarks();
-  fillEntries(saved.entries[current] || {});   // bring back this client's saved work
+  fillEntries(progressFor(current).entries || {});   // bring back this client's saved work
 }
 
 
@@ -327,8 +344,9 @@ function startOver() {
     return;
   }
   disarmStartOver();
-  delete saved.entries[current];
-  writeSaved();
+  if (saveFor === current) { clearTimeout(saveTimer); saveFor = null; }
+  progressFor(current).entries = {};
+  store.clearEntries(current);
   fillEntries({});
   clearMarks();
 }
@@ -457,17 +475,27 @@ function checkWork() {
   score.hidden = false;
   score.className = "score " + (right === total ? "score-good" : "score-work");
 
+  // Save this attempt to the student's account
+  const p = progressFor(current);
+  if (saveFor === current) { clearTimeout(saveTimer); saveFor = null; }
+  p.entries = readEntries();
+  const attempt = { right: right, total: total, at: Date.now() };
+  p.attempts = (p.attempts || 0) + 1;
+  p.history = (p.history || []).concat([attempt]);
+  p.last = right;
+  p.best = Math.max(p.best || 0, right);
+  p.total = total;
+  const firstFinish = right === total && !p.done;
+  if (right === total) p.done = true;
+  store.recordCheck(current, p, attempt);
+  if (firstFinish) drawTabs();
+
   if (right < total) {
     score.textContent = right + " of " + total + " correct. Fix the boxes with an orange outline.";
     return;
   }
 
-  // All correct: remember this client is done, then offer the next one
-  if (!saved.done.includes(current)) {
-    saved.done.push(current);
-    writeSaved();
-    drawTabs();
-  }
+  // All correct: offer the next client
   const next = nextUnfinished();
   const name = CLIENTS[current].first.split(" ")[0];
   if (next === null) {
@@ -490,7 +518,7 @@ function checkWork() {
 function nextUnfinished() {
   for (let k = 1; k < CLIENTS.length; k++) {
     const i = (current + k) % CLIENTS.length;
-    if (!saved.done.includes(i)) return i;
+    if (!isDone(i)) return i;
   }
   return null;
 }
@@ -557,15 +585,34 @@ document.getElementById("btn-check").addEventListener("click", checkWork);
 document.getElementById("btn-answers").addEventListener("click", showAnswers);
 document.getElementById("btn-clear").addEventListener("click", startOver);
 
-// Save as the student types or clicks a box
-const form = document.querySelector(".form1040");
-form.addEventListener("input", saveCurrent);
-form.addEventListener("change", saveCurrent);
-
 // Keep the W-2 column just under the top bar, however tall the bar gets
 const topbar = document.querySelector(".topbar");
 new ResizeObserver(function () {
   document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
 }).observe(topbar);
 
-showClient();   // show the first client when the page opens
+// ---------- Start (main.js calls this after the student signs in) ----------
+function startPractice(s) {
+  store = s;
+
+  // Open on the client they were last working on, or else the first one not done
+  if (typeof store.lastClient === "number" && CLIENTS[store.lastClient]) current = store.lastClient;
+  else current = nextUnfinishedFrom(0);
+
+  // Save as the student types or clicks a box
+  const form = document.querySelector(".form1040");
+  form.addEventListener("input", saveCurrent);
+  form.addEventListener("change", saveCurrent);
+  window.addEventListener("pagehide", flushSave);
+
+  showClient();
+}
+
+// The first client at or after "start" that isn't done (0 if all are done)
+function nextUnfinishedFrom(start) {
+  for (let k = 0; k < CLIENTS.length; k++) {
+    const i = (start + k) % CLIENTS.length;
+    if (!isDone(i)) return i;
+  }
+  return 0;
+}

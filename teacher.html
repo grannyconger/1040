@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teacher view · Tax Return Practice 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="teacher.css">
+</head>
+<body>
+
+  <header class="t-bar">
+    <h1>Teacher view</h1>
+    <p id="t-summary" class="t-summary" role="status">Checking sign-in…</p>
+    <input id="t-search" class="t-search" type="search" placeholder="Find a student" aria-label="Find a student" hidden>
+    <a class="t-link" href="./">Open practice</a>
+    <button id="t-signout" class="t-link">Sign out</button>
+  </header>
+
+  <!-- What the cells mean -->
+  <div class="t-key" id="t-key" hidden>
+    <span><i class="k k-done"></i> Done: every answer right</span>
+    <span><i class="k k-help"></i> Needs help: 3 or more checks, not done yet</span>
+    <span><i class="k k-work"></i> Started</span>
+    <span><i class="k k-none"></i> Not started</span>
+  </div>
+
+  <!-- One matrix per student. teacher.js fills this in. -->
+  <main id="t-students" class="t-students"></main>
+
+  <!-- Shown to anyone who isn't the teacher -->
+  <section id="t-locked" class="t-locked" hidden>
+    <h2>This page is for the teacher.</h2>
+    <p id="t-locked-msg">Sign in with the teacher's school account to see student progress.</p>
+    <button id="t-signin" class="t-button">Sign in with Google</button>
+  </section>
+
+  <script src="clients.js"></script>
+  <script type="module" src="teacher.js"></script>
+</body>
+</html>
