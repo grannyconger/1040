@@ -11,6 +11,8 @@ Built for desktop and laptop screens.
 4. Click **Check my work**. Green means right. Orange means try again, with a hint.
 5. **Show answers** shows every answer in red.
 
+Work saves in the browser as students type, so switching clients or reloading keeps it. A green check marks each finished client. **Start over** erases only the current client and asks for a second click first.
+
 ## 2026 numbers used
 
 - Standard deduction, Single: $16,100

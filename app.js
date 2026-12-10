@@ -123,20 +123,79 @@ function answersFor(c) {
 }
 
 
+// ---------- Saving work in the browser ----------
+// Each client's typed answers are saved as the student types, so switching
+// clients or reloading the page never loses work. Finished clients are saved too.
+// Saved data looks like: { entries: { "0": { "h-first": "Jordan R", ... } }, done: [0, 3] }
+const SAVE_KEY = "tax1040-practice-2026";
+
+function loadSaved() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && s.entries && Array.isArray(s.done)) return s;
+  } catch (e) { /* bad or missing data: start fresh */ }
+  return { entries: {}, done: [] };
+}
+let saved = loadSaved();
+
+function writeSaved() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); }
+  catch (e) { /* private browsing or storage full: work still runs, just isn't saved */ }
+}
+
+// Read everything the student has entered on the form right now
+function readEntries() {
+  const e = {};
+  document.querySelectorAll(".f-grid input[data-field]").forEach(function (inp) { e[inp.id] = inp.value; });
+  document.querySelectorAll(".f-lines input[data-line]").forEach(function (inp) { e["line-" + inp.dataset.line] = inp.value; });
+  const status = document.querySelector("input[name=status]:checked");
+  const digital = document.querySelector("input[name=digital]:checked");
+  e.status = status ? status.value : "";
+  e.digital = digital ? digital.value : "";
+  e.dep = document.getElementById("dep-you").checked;
+  return e;
+}
+
+// Put saved entries back on the form
+function fillEntries(e) {
+  document.querySelectorAll(".f-grid input[data-field]").forEach(function (inp) { inp.value = e[inp.id] || ""; });
+  document.querySelectorAll(".f-lines input[data-line]").forEach(function (inp) { inp.value = e["line-" + inp.dataset.line] || ""; });
+  document.querySelectorAll("input[name=status]").forEach(function (r) { r.checked = r.value === e.status; });
+  document.querySelectorAll("input[name=digital]").forEach(function (r) { r.checked = r.value === e.digital; });
+  document.getElementById("dep-you").checked = !!e.dep;
+}
+
+function saveCurrent() {
+  saved.entries[current] = readEntries();
+  writeSaved();
+}
+
+
 // ---------- Draw the client buttons ----------
+// A finished client gets a green check, and a count shows how many are done.
 function drawTabs() {
   const nav = document.getElementById("client-tabs");
   nav.innerHTML = "";
   CLIENTS.forEach(function (c, i) {
     const b = document.createElement("button");
+    const isDone = saved.done.includes(i);
     b.className = "tab" + (i === current ? " active" : "");
-    b.textContent = (i + 1) + ". " + c.first.split(" ")[0];
+    if (i === current) b.setAttribute("aria-current", "true");
+    b.innerHTML = (isDone ? '<span class="done-mark" aria-label="done">&#10003;</span>' : "") +
+      (i + 1) + ". " + c.first.split(" ")[0];
     b.addEventListener("click", function () {
+      if (i === current) return;
       current = i;
       showClient();
     });
     nav.appendChild(b);
   });
+  if (saved.done.length > 0) {
+    const p = document.createElement("span");
+    p.className = "progress";
+    p.textContent = saved.done.length + " of " + CLIENTS.length + " done";
+    nav.appendChild(p);
+  }
 }
 
 
@@ -249,18 +308,36 @@ function showClient() {
   drawW2(c);
   drawLines(PAGE1_LINES, "page1-lines", c);
   drawLines(PAGE2_LINES, "page2-lines", c);
-  clearForm();
+  disarmStartOver();
+  clearMarks();
+  fillEntries(saved.entries[current] || {});   // bring back this client's saved work
 }
 
 
-// ---------- Clear everything the student typed ----------
-function clearForm() {
-  document.querySelectorAll(".f-grid input:not([disabled]), .f-lines input[data-line]").forEach(function (inp) {
-    inp.value = "";
-  });
-  document.querySelectorAll("input[type=radio]").forEach(function (r) { r.checked = false; });
-  document.getElementById("dep-you").checked = false;
+// ---------- "Start over": erase this client's work ----------
+// It takes two clicks, so one slip of the mouse can't erase everything.
+let armTimer = null;
+
+function startOver() {
+  const btn = document.getElementById("btn-clear");
+  if (!btn.classList.contains("armed")) {
+    btn.classList.add("armed");
+    btn.textContent = "Erase " + CLIENTS[current].first.split(" ")[0] + "'s work? Click again";
+    armTimer = setTimeout(disarmStartOver, 4000);
+    return;
+  }
+  disarmStartOver();
+  delete saved.entries[current];
+  writeSaved();
+  fillEntries({});
   clearMarks();
+}
+
+function disarmStartOver() {
+  clearTimeout(armTimer);
+  const btn = document.getElementById("btn-clear");
+  btn.classList.remove("armed");
+  btn.textContent = "Start over";
 }
 
 // Remove all green checks, orange hints and red answers
@@ -375,13 +452,47 @@ function checkWork() {
     if (isRight) right++;
   });
 
-  // --- Score message ---
+  // --- Score message (shown in the top bar, so it's always in view) ---
   const score = document.getElementById("score");
   score.hidden = false;
   score.className = "score " + (right === total ? "score-good" : "score-work");
-  score.textContent = right === total
-    ? "All " + total + " correct. Nice work! Try another client."
-    : right + " of " + total + " correct. Fix the boxes with an orange outline.";
+
+  if (right < total) {
+    score.textContent = right + " of " + total + " correct. Fix the boxes with an orange outline.";
+    return;
+  }
+
+  // All correct: remember this client is done, then offer the next one
+  if (!saved.done.includes(current)) {
+    saved.done.push(current);
+    writeSaved();
+    drawTabs();
+  }
+  const next = nextUnfinished();
+  const name = CLIENTS[current].first.split(" ")[0];
+  if (next === null) {
+    score.textContent = "All " + total + " correct. That's all " + CLIENTS.length + " clients done. Great work!";
+    return;
+  }
+  score.textContent = "All " + total + " correct. " + name + "'s return is done.";
+  const btn = document.createElement("button");
+  btn.className = "btn btn-primary";
+  btn.textContent = "Next: client " + (next + 1) + ", " + CLIENTS[next].first.split(" ")[0] + " →";
+  btn.addEventListener("click", function () {
+    current = next;
+    showClient();
+    window.scrollTo(0, 0);
+  });
+  score.appendChild(btn);
+}
+
+// The next client after this one that isn't done yet (wraps around), or null if all are done
+function nextUnfinished() {
+  for (let k = 1; k < CLIENTS.length; k++) {
+    const i = (current + k) % CLIENTS.length;
+    if (!saved.done.includes(i)) return i;
+  }
+  return null;
 }
 
 // A helpful message for a wrong number, based on common mistakes
@@ -444,6 +555,17 @@ function showAnswers() {
 // ---------- Hook up the buttons and start ----------
 document.getElementById("btn-check").addEventListener("click", checkWork);
 document.getElementById("btn-answers").addEventListener("click", showAnswers);
-document.getElementById("btn-clear").addEventListener("click", clearForm);
+document.getElementById("btn-clear").addEventListener("click", startOver);
+
+// Save as the student types or clicks a box
+const form = document.querySelector(".form1040");
+form.addEventListener("input", saveCurrent);
+form.addEventListener("change", saveCurrent);
+
+// Keep the W-2 column just under the top bar, however tall the bar gets
+const topbar = document.querySelector(".topbar");
+new ResizeObserver(function () {
+  document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
+}).observe(topbar);
 
 showClient();   // show the first client when the page opens

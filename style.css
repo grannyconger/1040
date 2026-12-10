@@ -36,41 +36,61 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
   top: 0;
   z-index: 10;
   display: flex;
+  flex-wrap: wrap;                 /* lets the score message take its own row */
   align-items: center;
-  gap: 24px;
+  gap: 10px 24px;
   padding: 10px 24px;
   background: white;
   border-bottom: 1px solid #CCD;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand h1 { margin: 0; font-size: 24px; color: var(--blue); }
-.year-badge {
-  background: var(--gray-box); border: 1px solid #CCD; border-radius: 12px;
-  padding: 2px 10px; font-size: 13px; font-weight: 700;
-}
 
-.client-tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+/* Client buttons. The active one is outlined, so "Check my work" is the only solid button. */
+.client-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; }
 .tab {
-  border: 1px solid #B8BCC6; background: white; border-radius: 16px;
+  border: 1px solid #B8BCC6; background: white; color: var(--ink); border-radius: 16px;
   padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer;
 }
 .tab:hover { background: var(--gray-box); }
-.tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+.tab:active { background: #E4E6EB; }
+.tab.active { border: 2px solid var(--blue); padding: 4px 11px; color: var(--blue); font-weight: 800; }
+.tab .done-mark { color: var(--ok); font-weight: 800; margin-right: 3px; }
+.progress { font-size: 13px; font-weight: 700; color: var(--ok); margin-left: 4px; }
 
-.actions { display: flex; gap: 8px; }
+.actions { display: flex; align-items: center; gap: 8px; }
 .btn {
   font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
   padding: 8px 16px; border-radius: 6px; border: 2px solid var(--blue);
   background: white; color: var(--blue);
 }
 .btn-primary { background: var(--blue); color: white; }
-.btn-quiet { border-color: #99A; color: #445; }
+.btn-primary:hover { background: #1B3396; border-color: #1B3396; }
+.btn-primary:active { background: #142774; border-color: #142774; }
 
-/* ---------- Score message ---------- */
+/* Quiet text buttons: Start over and Show answers */
+.btn-text {
+  font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+  padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: #555B66;
+}
+.btn-text:hover { background: var(--gray-box); color: var(--ink); }
+.btn-text:active { background: #E4E6EB; }
+.btn-text.armed { color: #8A4B00; background: #FFF4D6; }   /* "Click again to erase" */
+
+/* One designed focus ring for every button (keyboard users) */
+.btn:focus-visible, .btn-text:focus-visible, .tab:focus-visible {
+  outline: 3px solid #8FA0F0; outline-offset: 2px;
+}
+
+/* ---------- Score message (a row inside the top bar) ---------- */
 .score {
-  margin: 12px 24px 0; padding: 10px 16px; border-radius: 6px;
+  flex-basis: 100%;
+  display: flex; align-items: center; gap: 14px;
+  padding: 8px 16px; border-radius: 6px;
   font-weight: 800; font-size: 17px;
 }
+.score[hidden] { display: none; }
+.score .btn { padding: 5px 14px; font-size: 15px; }
 .score-good { background: #E7F2EA; color: var(--ok); border: 2px solid var(--ok); }
 .score-work { background: #FFF4D6; color: #7A4F00; border: 2px solid var(--fix); }
 
@@ -84,7 +104,7 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
 }
 .left-col {
   position: sticky;                   /* W-2 stays in view while the 1040 scrolls */
-  top: 72px;
+  top: calc(var(--bar-h, 90px) + 16px);   /* app.js keeps --bar-h equal to the top bar's height */
   display: flex; flex-direction: column; gap: 14px;
 }
 

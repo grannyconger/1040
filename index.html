@@ -14,21 +14,20 @@
   <header class="topbar">
     <div class="brand">
       <h1>Tax Return Practice</h1>
-      <span class="year-badge">Tax year 2026</span>
     </div>
 
-    <!-- One button per client. app.js fills this in. -->
+    <!-- One button per client, plus a "done" count. app.js fills this in. -->
     <nav id="client-tabs" class="client-tabs" aria-label="Choose a client"></nav>
 
     <div class="actions">
       <button id="btn-check" class="btn btn-primary">Check my work</button>
-      <button id="btn-answers" class="btn">Show answers</button>
-      <button id="btn-clear" class="btn btn-quiet">Start over</button>
+      <button id="btn-clear" class="btn-text">Start over</button>
+      <button id="btn-answers" class="btn-text">Show answers</button>
     </div>
-  </header>
 
-  <!-- Score message after "Check my work" -->
-  <div id="score" class="score" hidden></div>
+    <!-- Score message after "Check my work". It lives in the top bar so it is always in view. -->
+    <div id="score" class="score" role="status" hidden></div>
+  </header>
 
   <!-- ===== MAIN AREA: client info on the left, the 1040 on the right ===== -->
   <main class="workspace">
