@@ -7,7 +7,8 @@ import {
 } from "./fb.js";
 import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
-const HELP_AT = 3;   // this many checks without finishing = "Needs help"
+const HELP_AT = 3;     // practice: this many checks without finishing = "Needs help"
+const EXAM_FROM = 5;   // clients 6 to 10 are exam format (best of 3 submits)
 
 const summaryEl = document.getElementById("t-summary");
 const listEl = document.getElementById("t-students");
@@ -75,10 +76,10 @@ function esc(t) {
 }
 
 // done / help / work / none
-function stateOf(p) {
+function stateOf(p, i) {
   if (!p) return "none";
   if (p.done) return "done";
-  if ((p.attempts || 0) >= HELP_AT) return "help";
+  if (i < EXAM_FROM && (p.attempts || 0) >= HELP_AT) return "help";
   if (p.attempts || (p.entries && Object.values(p.entries).some(function (v) { return v; }))) return "work";
   return "none";
 }
@@ -111,7 +112,9 @@ function matrixFor(s) {
   // Header row: the 10 clients
   let head = '<tr><th scope="col" class="corner"></th>';
   CLIENTS.forEach(function (c, i) {
-    head += '<th scope="col">' + (i + 1) + '<span>' + esc(c.first.split(" ")[0]) + '</span></th>';
+    const exam = i >= EXAM_FROM;
+    head += '<th scope="col" class="' + (exam ? "exam" : "") + (i === EXAM_FROM ? " exam-first" : "") + '">' +
+      (i + 1) + '<span>' + esc(c.first.split(" ")[0]) + '</span>' + (exam ? '<em>Exam</em>' : "") + '</th>';
   });
   head += "</tr>";
 
@@ -120,14 +123,20 @@ function matrixFor(s) {
     let r = '<tr><th scope="row">' + label + "</th>";
     CLIENTS.forEach(function (c, i) {
       const p = prog[i];
-      r += '<td class="s-' + stateOf(p) + '">' + cellFn(p) + "</td>";
+      r += '<td class="s-' + stateOf(p, i) + (i === EXAM_FROM ? " exam-first" : "") + '">' + cellFn(p, i) + "</td>";
     });
     return r + "</tr>";
   }
 
   const body =
-    row("Status", function (p) { return STATE_WORDS[stateOf(p)]; }) +
-    row("Checks", function (p) { return p && p.attempts ? p.attempts : ""; }) +
+    row("Status", function (p, i) {
+      if (i >= EXAM_FROM && p && p.done) return "Final " + p.best + "/" + p.total;
+      return STATE_WORDS[stateOf(p, i)];
+    }) +
+    row("Checks", function (p, i) {
+      if (!p || !p.attempts) return "";
+      return i >= EXAM_FROM ? p.attempts + " of 3" : p.attempts;
+    }) +
     row("Scores in order", function (p) {
       if (!p || !p.history || !p.history.length) return "";
       return p.history.map(function (h) {

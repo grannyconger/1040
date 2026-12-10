@@ -15,8 +15,8 @@
 
 const CLIENTS = [
   {
-    first: "Jordan R", last: "Banks", age: 18,
-    story: "Jordan is a high school senior who works as a lifeguard. He lives at home, and his parents claim him as a dependent.",
+    first: "Kalani K", last: "Mahoe", age: 18,
+    story: "Kalani is a high school senior who works as a lifeguard. He lives at home, and his parents claim him as a dependent.",
     address: "214 Lakeview Ct", apt: "", city: "Taylors", state: "SC", zip: "29687",
     ssn: "512-XX-XXXX",
     employer: "Lakeside Aquatics Center", employerAddress: "900 Lakeview Pkwy", employerCity: "Taylors, SC 29687",
@@ -29,8 +29,8 @@ const CLIENTS = [
     // Answer: Refund $287
   },
   {
-    first: "Maya L", last: "Ortiz", age: 19,
-    story: "Maya is a full-time college student who works part-time as a barista. Her parents claim her as a dependent.",
+    first: "Bayarmaa O", last: "Ganbold", age: 19,
+    story: "Bayarmaa is a full-time college student who works part-time as a barista. Her parents claim her as a dependent.",
     address: "88 Magnolia St", apt: "3", city: "Greer", state: "SC", zip: "29650",
     ssn: "634-XX-XXXX",
     employer: "Bean There Coffee Co.", employerAddress: "410 Trade St", employerCity: "Greer, SC 29650",
@@ -42,8 +42,8 @@ const CLIENTS = [
     // Answer: Refund $407
   },
   {
-    first: "Tyler J", last: "Brooks", age: 20,
-    story: "Tyler goes to technical college and works at an auto parts store. He lives with his parents, and they claim him as a dependent.",
+    first: "Tenzin L", last: "Dorje", age: 20,
+    story: "Tenzin goes to technical college and works at an auto parts store. He lives with his parents, and they claim him as a dependent.",
     address: "31 Pine Hollow Rd", apt: "", city: "Easley", state: "SC", zip: "29640",
     ssn: "418-XX-XXXX",
     employer: "Palmetto Parts and Supply", employerAddress: "1200 Main St", employerCity: "Easley, SC 29640",
@@ -55,9 +55,9 @@ const CLIENTS = [
     // Answer: Refund $387
   },
   {
-    first: "Sofia M", last: "Patel", age: 18,
-    story: "Sofia works at a movie theater while finishing high school. She lives at home, and her parents claim her as a dependent.",
-    address: "702 Oak Bend Dr", apt: "", city: "Simpsonville", state: "SC", zip: "29681",
+    first: "Ximena A", last: "Quispe", age: 18,
+    story: "Ximena works at a movie theater while finishing high school. She lives with her family in an apartment, and her parents claim her as a dependent.",
+    address: "125 W Georgia Rd", apt: "C", city: "Simpsonville", state: "SC", zip: "29681",
     ssn: "729-XX-XXXX",
     employer: "Starlight Cinemas", employerAddress: "55 Fairview Rd", employerCity: "Simpsonville, SC 29681",
     ein: "58-2207714",
@@ -68,8 +68,8 @@ const CLIENTS = [
     // Answer: Refund $339
   },
   {
-    first: "Kayla T", last: "Nguyen", age: 17,
-    story: "Kayla is a high school junior who works weekends as a grocery store cashier. Her parents claim her as a dependent.",
+    first: "Aroha M", last: "Tipene", age: 17,
+    story: "Aroha is a high school junior who works weekends as a grocery store cashier. Her parents claim her as a dependent.",
     address: "19 Creekside Ln", apt: "", city: "Mauldin", state: "SC", zip: "29662",
     ssn: "385-XX-XXXX",
     employer: "Fresh Foods Market", employerAddress: "300 E Butler Rd", employerCity: "Mauldin, SC 29662",
@@ -81,8 +81,8 @@ const CLIENTS = [
     // Answer: Refund $310 (wages are under $16,100, so taxable income is 0)
   },
   {
-    first: "Ben A", last: "Carter", age: 31,
-    story: "Ben is a line cook at a restaurant. He rents his own apartment and supports himself.",
+    first: "Chidubem E", last: "Nwachukwu", age: 31,
+    story: "Chidubem is a line cook at a restaurant. He rents his own apartment and supports himself.",
     address: "460 Laurens Rd", apt: "12B", city: "Greenville", state: "SC", zip: "29607",
     ssn: "247-XX-XXXX",
     employer: "Blue Ridge Grill", employerAddress: "18 S Main St", employerCity: "Greenville, SC 29601",
@@ -94,8 +94,8 @@ const CLIENTS = [
     // Answer: Refund $533
   },
   {
-    first: "Elena G", last: "Ramirez", age: 24,
-    story: "Elena is a dental assistant. She lives on her own and supports herself.",
+    first: "Laleh S", last: "Farahani", age: 24,
+    story: "Laleh is a dental assistant. She lives on her own and supports herself.",
     address: "1033 Wade Hampton Blvd", apt: "", city: "Spartanburg", state: "SC", zip: "29301",
     ssn: "568-XX-XXXX",
     employer: "Bright Smile Family Dental", employerAddress: "240 Pine St", employerCity: "Spartanburg, SC 29302",
@@ -107,9 +107,9 @@ const CLIENTS = [
     // Answer: Owes $293
   },
   {
-    first: "Marcus D", last: "Hill", age: 22,
-    story: "Marcus works full time as a warehouse associate. He shares an apartment with a roommate and pays his own way.",
-    address: "75 Brushy Creek Rd", apt: "", city: "Greer", state: "SC", zip: "29651",
+    first: "Siosaia T", last: "Vaipulu", age: 22,
+    story: "Siosaia works full time as a warehouse associate. He shares an apartment with a roommate and pays his own way.",
+    address: "75 Brushy Creek Rd", apt: "204", city: "Greer", state: "SC", zip: "29651",
     ssn: "691-XX-XXXX",
     employer: "Upstate Distribution Center", employerAddress: "5000 Hwy 101 S", employerCity: "Greer, SC 29651",
     ein: "58-3374029",
@@ -120,9 +120,9 @@ const CLIENTS = [
     // Answer: Owes $143 (trap: Box 4 is bigger than Box 2)
   },
   {
-    first: "Aaliyah N", last: "Washington", age: 26,
-    story: "Aaliyah is a licensed practical nurse. She lives on her own and saves for retirement in a 401(k) plan at work.",
-    address: "2208 Fairview Rd", apt: "", city: "Anderson", state: "SC", zip: "29621",
+    first: "Anaya R", last: "Raghunathan", age: 26,
+    story: "Anaya is a licensed practical nurse. She rents an apartment on her own and saves for retirement in a 401(k) plan at work.",
+    address: "2208 Fairview Rd", apt: "7", city: "Anderson", state: "SC", zip: "29621",
     ssn: "456-XX-XXXX",
     employer: "Lakeside Health Clinic", employerAddress: "800 N Fant St", employerCity: "Anderson, SC 29621",
     ein: "57-8145563",
@@ -134,8 +134,8 @@ const CLIENTS = [
     // Answer: Refund $157 (trap: Box 1 is smaller than Box 3)
   },
   {
-    first: "Darius T", last: "Coleman", age: 27,
-    story: "Darius is an HVAC service technician. He lives on his own, supports himself, and puts money into a 401(k) plan at work.",
+    first: "Yerlan B", last: "Seitkali", age: 27,
+    story: "Yerlan is an HVAC service technician. He lives on his own, supports himself, and puts money into a 401(k) plan at work.",
     address: "1507 Ridgecrest Dr", apt: "", city: "Piedmont", state: "SC", zip: "29673",
     ssn: "745-XX-XXXX",
     employer: "Upstate Comfort Heating and Air", employerAddress: "22 Industrial Blvd", employerCity: "Piedmont, SC 29673",

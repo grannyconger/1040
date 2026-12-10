@@ -67,7 +67,8 @@
     <div class="actions">
       <button id="btn-check" class="btn btn-primary">Check my work</button>
       <button id="btn-clear" class="btn-text">Start over</button>
-      <button id="btn-answers" class="btn-text">Show answers</button>
+      <button id="btn-answers" class="btn-text" hidden>Show answers</button>
+      <button id="btn-tour" class="btn-text">Tour</button>
     </div>
 
     <!-- Score message after "Check my work". It lives in the top bar so it is always in view. -->
@@ -85,6 +86,7 @@
         <h2 id="client-name">Client</h2>
         <p id="client-story"></p>
         <p class="facts">Filing status: <b>Single</b> &nbsp;|&nbsp; Digital assets in 2026: <b>No</b></p>
+        <p id="exam-note" class="exam-note" hidden>Exam format: up to 3 submits, your best score counts, and wrong boxes get an outline but no hint.</p>
       </div>
 
       <!-- The 4 steps, as a reminder -->
@@ -226,9 +228,44 @@
   </main>
   </div>
 
+  <!-- ===== TOUR (tour.js): a spotlight on one section, with a card beside it ===== -->
+  <div id="tour" class="tour" hidden>
+    <div id="tour-spot" class="tour-spot"></div>
+    <div id="tour-card" class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+      <p id="tour-count" class="tour-count"></p>
+      <h2 id="tour-title"></h2>
+      <p id="tour-text"></p>
+      <div class="tour-buttons">
+        <button id="tour-skip" class="btn-text">Skip tour</button>
+        <span class="tour-spacer"></span>
+        <button id="tour-back" class="btn-text">Back</button>
+        <button id="tour-next" class="btn btn-primary">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EXAM-FORMAT POP-UP (opens before the first submit on clients 6 to 10) ===== -->
+  <div id="exam-intro" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="exam-intro-title">
+      <h2 id="exam-intro-title">Exam format</h2>
+      <p>Clients 6 to 10 work the way the exam does.</p>
+      <ul>
+        <li>You get <b>3 submits</b>. Your <b>best score</b> counts.</li>
+        <li>After each submit, wrong boxes get an orange outline, but <b>no hints</b>.</li>
+        <li>Scored out of <b>20 points</b>, the same as every client.</li>
+      </ul>
+      <button id="exam-intro-go" class="btn btn-exam">Start</button>
+    </div>
+  </div>
+
+  <!-- Confetti for a perfect score (confetti.js) -->
+  <canvas id="confetti" class="confetti" hidden aria-hidden="true"></canvas>
+
   <!-- Load the client data first, then the program that uses it, then sign-in -->
   <script src="clients.js"></script>
   <script src="app.js"></script>
+  <script src="tour.js"></script>
+  <script src="confetti.js"></script>
   <script type="module" src="main.js"></script>
 </body>
 </html>

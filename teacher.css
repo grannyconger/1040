@@ -114,3 +114,10 @@ body {
 .t-locked h2 { font-size: 32px; font-weight: 900; font-stretch: 75%; margin: 0 0 10px; }
 .t-locked p { font-size: 17px; line-height: 1.5; margin: 0 0 20px; }
 [hidden] { display: none !important; }
+
+/* Exam-format clients 6 to 10: a heavy rule before them, and a label in the header */
+.matrix .exam-first { border-left: 6px solid var(--black); }
+.matrix thead th.exam em {
+  display: block; margin-top: 3px; font-style: normal; font-size: 11px; font-weight: 800;
+  background: var(--white); color: var(--black); padding: 1px 0;
+}

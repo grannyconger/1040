@@ -15,6 +15,7 @@
   --subtract: #1E2761;
   --compare: #5B2A86;
   --answer: #7A4F00;
+  --exam: #1B1B1F;         /* exam-format clients 6 to 10 */
 }
 
 /* ---------- Whole page ---------- */
@@ -45,13 +46,14 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
   background: white;
   border-bottom: 1px solid #CCD;
 }
-.brand { display: flex; flex-direction: column; gap: 2px; }
+/* Fixed width, so the save status changing never shifts the client buttons */
+.brand { display: flex; flex-direction: column; gap: 2px; flex: 0 0 330px; min-width: 0; }
 .brand h1 { margin: 0; font-size: 24px; color: var(--blue); }
 
 /* Signed-in name, save status, and Sign out under the title */
-.who { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #555B66; }
-#who-name { font-weight: 700; color: var(--ink); margin-right: 6px; }
-.save-status { margin-right: 4px; }
+.who { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #555B66; white-space: nowrap; }
+#who-name { font-weight: 700; color: var(--ink); margin-right: 6px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.save-status { display: inline-block; width: 5.6em; }   /* fixed width: "Saving…" and "Saved" take the same space */
 .save-status.bad { color: #8A4B00; font-weight: 800; }
 .btn-text.small { font-size: 13px; padding: 2px 6px; text-decoration: none; }
 
@@ -64,7 +66,21 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
 .tab:hover { background: var(--gray-box); }
 .tab:active { background: #E4E6EB; }
 .tab.active { border: 2px solid var(--blue); padding: 4px 11px; color: var(--blue); font-weight: 800; }
-.tab .done-mark { color: var(--ok); font-weight: 800; margin-right: 3px; }
+.tab .done-mark { font-weight: 800; margin-right: 4px; }
+/* Finished client: solid green */
+.tab.done { background: var(--ok); border-color: var(--ok); color: white; font-weight: 800; }
+.tab.done:hover { background: #185838; }
+.tab.done.active { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--blue); }
+/* Exam-format clients 6 to 10: dark outline, grouped under a label */
+.tab-group-label {
+  margin-left: 8px; padding-left: 12px; border-left: 2px solid var(--exam);
+  font-size: 12px; font-weight: 800; color: var(--exam);
+}
+.tab.exam { border: 2px solid var(--exam); padding: 4px 11px; }
+.tab.exam.active { color: var(--exam); box-shadow: 0 0 0 2px var(--exam) inset; }
+.tab.exam.done { background: var(--ok); border-color: var(--ok); color: white; box-shadow: none; }
+.tab.exam.done.active { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--exam); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .progress { font-size: 13px; font-weight: 700; color: var(--ok); margin-left: 4px; }
 
 .actions { display: flex; align-items: center; gap: 8px; }
@@ -76,6 +92,19 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
 .btn-primary { background: var(--blue); color: white; }
 .btn-primary:hover { background: #1B3396; border-color: #1B3396; }
 .btn-primary:active { background: #142774; border-color: #142774; }
+.btn:disabled { cursor: default; opacity: 0.55; }
+.btn { transition: transform 150ms cubic-bezier(0.32, 0.72, 0, 1); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+
+/* Exam format: the whole top bar gets a dark band, and the main button turns dark */
+body.exam-mode .topbar { border-bottom: 5px solid var(--exam); }
+body.exam-mode #btn-check { background: var(--exam); border-color: var(--exam); }
+body.exam-mode #btn-check:hover:not(:disabled) { background: #3A3A42; border-color: #3A3A42; }
+.btn-exam { background: var(--exam); border-color: var(--exam); color: white; }
+.exam-note {
+  margin: 8px 0 0 !important; padding: 8px 10px; border-left: 4px solid var(--exam);
+  background: #F1F1F3; font-weight: 700;
+}
 
 /* Quiet text buttons: Start over and Show answers */
 .btn-text {
@@ -102,6 +131,7 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
 .score .btn { padding: 5px 14px; font-size: 15px; }
 .score-good { background: #E7F2EA; color: var(--ok); border: 2px solid var(--ok); }
 .score-work { background: #FFF4D6; color: #7A4F00; border: 2px solid var(--fix); }
+.score-final { background: #F1F1F3; color: var(--exam); border: 2px solid var(--exam); }
 
 /* ---------- Two-column layout ---------- */
 .workspace {
@@ -225,8 +255,9 @@ h1, h2 { font-family: "Fredoka", Arial, sans-serif; font-weight: 600; }
 
 /* The numbered lines */
 .f-lines-wrap { display: grid; grid-template-columns: 110px 1fr; }
-.f-sidebar { border-right: 1px solid #000; padding: 6px 4px; }
-.sd-box { border: 1px solid #000; padding: 5px; font-size: 10px; line-height: 1.4; }
+.f-sidebar { position: relative; border-right: 1px solid #000; padding: 6px 4px; }
+/* app.js moves this box down so it's level with line 12 */
+.sd-box { position: absolute; left: 4px; right: 4px; top: 6px; border: 1px solid #000; padding: 5px; font-size: 10px; line-height: 1.4; background: white; }
 
 .f-section-head {
   font-weight: 700; font-size: 13px; padding: 4px 8px;
@@ -381,3 +412,60 @@ input.fix, .f-line.input .amount.fix, .fix { outline: 3px solid var(--fix); }
   .stub::before, .stub::after { display: none; }
   .big-form { font-size: 62vw; }
 }
+
+
+/* =================================================================
+   TOUR: a spotlight on one section, with a card beside it
+   ================================================================= */
+.tour { position: fixed; inset: 0; z-index: 50; opacity: 0; transition: opacity 200ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tour.open { opacity: 1; }
+.tour-spot {
+  position: fixed; top: 0; left: 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px #FFE45C, 0 0 0 200vmax rgba(14, 20, 40, 0.58);   /* dims everything else */
+  transition: transform 280ms cubic-bezier(0.77, 0, 0.175, 1), width 280ms cubic-bezier(0.77, 0, 0.175, 1), height 280ms cubic-bezier(0.77, 0, 0.175, 1);
+  pointer-events: none;
+}
+.tour-card {
+  position: fixed; top: 0; left: 0; width: 340px;
+  padding: 18px 20px 14px; border-radius: 10px;
+  background: white; color: var(--ink);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: transform 280ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+.tour-count { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #555B66; }
+.tour-card h2 { margin: 0 0 6px; font-size: 21px; color: var(--blue); }
+.tour-card p#tour-text { margin: 0 0 14px; font-size: 15px; line-height: 1.5; }
+.tour-buttons { display: flex; align-items: center; gap: 6px; }
+.tour-spacer { flex: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tour, .tour-spot, .tour-card { transition: none; }
+}
+
+/* =================================================================
+   EXAM-FORMAT POP-UP
+   ================================================================= */
+.modal {
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; place-items: center;
+  background: rgba(14, 20, 40, 0.5);
+  opacity: 0; transition: opacity 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.modal.open { opacity: 1; }
+.modal-card {
+  width: min(460px, calc(100vw - 40px));
+  padding: 24px 26px; border-radius: 10px;
+  background: white; border-top: 8px solid var(--exam);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  transform: scale(0.97); transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.modal.open .modal-card { transform: scale(1); }
+.modal-card h2 { margin: 0 0 8px; font-size: 24px; color: var(--exam); }
+.modal-card p, .modal-card li { font-size: 16px; line-height: 1.5; }
+.modal-card ul { margin: 8px 0 20px; padding-left: 20px; }
+@media (prefers-reduced-motion: reduce) {
+  .modal, .modal-card { transition: none; transform: none; }
+}
+
+/* Confetti sits over everything, and clicks pass straight through */
+.confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; }

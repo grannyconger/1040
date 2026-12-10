@@ -61,16 +61,24 @@ document.getElementById("btn-signout").addEventListener("click", async function 
   location.reload();   // start clean, so the next student never sees this one's work
 });
 
-// Shows "Saving…", then "All work saved", or a problem if the save fails
+// Shows "Saved", or "Saving…" only if a save takes longer than 300ms (so it never flickers),
+// or "Not saved" if it fails. The status has a fixed width, so nothing beside it moves.
 function track(promise) {
-  statusEl.classList.remove("bad");
-  statusEl.textContent = "Saving…";
+  const slow = setTimeout(function () {
+    statusEl.classList.remove("bad");
+    statusEl.textContent = "Saving…";
+  }, 300);
   return promise.then(function () {
-    statusEl.textContent = "All work saved";
+    clearTimeout(slow);
+    statusEl.classList.remove("bad");
+    statusEl.textContent = "Saved";
+    statusEl.title = "";
   }).catch(function (err) {
+    clearTimeout(slow);
     console.error(err);
     statusEl.classList.add("bad");
-    statusEl.textContent = "Not saved. Check your internet connection.";
+    statusEl.textContent = "Not saved";
+    statusEl.title = "Your last change didn't save. Check your internet connection.";
   });
 }
 
@@ -89,6 +97,12 @@ async function startFor(user) {
   const store = {
     progress: data.progress || {},
     lastClient: data.lastClient,
+    tourSeen: !!data.tourSeen,
+    isTeacher: isTeacher(user),
+
+    markTourSeen: function () {
+      return track(updateDoc(ref, { tourSeen: true }));
+    },
 
     saveEntries: function (i, entries) {
       return track(updateDoc(ref, {
@@ -124,7 +138,7 @@ async function startFor(user) {
   // Top bar: who's signed in, plus the teacher's link
   document.getElementById("who-name").textContent = user.displayName || user.email;
   document.getElementById("teacher-link").hidden = !isTeacher(user);
-  statusEl.textContent = "All work saved";
+  statusEl.textContent = "Saved";
 
   signinEl.hidden = true;
   appEl.hidden = false;

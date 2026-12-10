@@ -3,10 +3,13 @@
 //   1. Draws the client buttons, the W-2 and the 1040 lines
 //   2. Checks the student's answers when they click "Check my work"
 //      and saves each attempt to the student's account (through main.js)
-//   3. Shows the answers in red when they click "Show answers"
+//   3. Shows the answers in red when they click "Show answers" (teacher only)
+//   4. Runs clients 6 to 10 in exam format (3 submits, best score counts, no hints)
 
 // ---------- Settings ----------
 const STANDARD_DEDUCTION = 16100;   // 2026, Single
+const EXAM_FROM = 5;                // clients 6 to 10 (index 5 and up) use the exam format
+const MAX_SUBMITS = 3;              // exam format: submits allowed per client
 
 // Which client is showing right now (0 = the first one)
 let current = 0;
@@ -94,15 +97,25 @@ function tidy(text) {
   return text.toLowerCase().replace(/[.,#]/g, "").replace(/\s+/g, " ").trim();
 }
 
-// Read a number a student typed, like "$19,600".
-// Returns: a number, or null if empty, or "cents" if they typed a decimal point,
-// or "bad" if it isn't a number at all.
+// Read a number a student typed. Commas, $ signs and cents are all allowed:
+// "19600", "19,600" and "$19,600.00" are the same number.
+// Returns a number, null if empty, or "bad" if it isn't a number at all.
 function readNumber(text) {
-  let t = text.replace(/[$,\s]/g, "");     // remove $ signs, commas, spaces
+  const t = text.replace(/[$,\s]/g, "");     // remove $ signs, commas, spaces
   if (t === "") return null;
-  if (t.includes(".")) return "cents";
-  if (!/^-?\d+$/.test(t)) return "bad";
-  return Number(t);
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(t)) return "bad";
+  return Math.round(Number(t) * 100) / 100;  // keep cents exact
+}
+
+// Social security numbers: "512XXXXXX" and "512-XX-XXXX" both count.
+// Strip the dashes and spaces to compare, and add the dashes back for display.
+function ssnCore(text) {
+  return text.replace(/[\s-]/g, "").toUpperCase();
+}
+function formatSsn(text) {
+  const core = ssnCore(text);
+  if (core.length !== 9) return text.trim();
+  return core.slice(0, 3) + "-" + core.slice(3, 5) + "-" + core.slice(5);
 }
 
 
@@ -124,26 +137,55 @@ function answersFor(c) {
 }
 
 
+
+// ---------- The scoring rubric: 20 points, the same for every client ----------
+// Each item is all or nothing: every box in it must be right to earn its points.
+// The money lines are worth the most, because the tax math is the skill.
+const RUBRIC = [
+  { name: "Name",                       pts: 1, boxes: ["first", "last"] },
+  { name: "Social security number",     pts: 1, boxes: ["ssn"] },
+  { name: "Street and apt. no.",        pts: 1, boxes: ["address", "apt"] },
+  { name: "City, state, ZIP",           pts: 1, boxes: ["city", "state", "zip"] },
+  { name: "Filing status",              pts: 1, boxes: ["status"] },
+  { name: "Digital assets",             pts: 1, boxes: ["digital"] },
+  { name: "Dependent box",              pts: 1, boxes: ["dep"] },
+  { name: "Line 1a",                    pts: 2, boxes: ["1a"] },
+  { name: "Line 12",                    pts: 2, boxes: ["12"] },
+  { name: "Line 15",                    pts: 3, boxes: ["15"] },
+  { name: "Line 25a",                   pts: 2, boxes: ["25a"] },
+  { name: "Refund or amount you owe",   pts: 4, boxes: ["34", "37"] }
+];
+const MAX_POINTS = RUBRIC.reduce(function (sum, item) { return sum + item.pts; }, 0);   // 20
+
+
 // ---------- Saving work to the student's account ----------
 // main.js signs the student in, loads their saved progress from Firestore,
 // then calls startPractice(store). The store saves back to Firestore:
 //   store.progress                 { "0": { entries, done, attempts, best, last, total, history }, ... }
 //   store.lastClient               the client they were last working on
+//   store.tourSeen                 true once they've finished or skipped the tour
+//   store.isTeacher                the teacher sees "Show answers"
 //   store.saveEntries(i, entries)  saves what's typed for client i
-//   store.recordCheck(i, p, try)   saves one "Check my work" attempt for client i
+//   store.recordCheck(i, p, try)   saves one check or submit for client i
 //   store.clearEntries(i)          erases what's typed for client i
+//   store.markTourSeen()           remembers the tour was shown
 let store = null;
 
 function progressFor(i) {
   if (!store.progress[i]) store.progress[i] = {};
   return store.progress[i];
 }
+function isExam(i) { return i >= EXAM_FROM; }
+// Done = practice client with all 20 points, or exam client that's finished (perfect, or out of submits)
 function isDone(i) { return !!(store.progress[i] && store.progress[i].done); }
+// An exam client that's finished can't be changed
+function isLocked(i) { return isExam(i) && isDone(i); }
 function doneCount() {
   let n = 0;
   CLIENTS.forEach(function (c, i) { if (isDone(i)) n++; });
   return n;
 }
+function firstName(i) { return CLIENTS[i].first.split(" ")[0]; }
 
 // Read everything the student has entered on the form right now
 function readEntries() {
@@ -171,6 +213,7 @@ let saveTimer = null;
 let saveFor = null;     // which client is waiting to be saved
 
 function saveCurrent() {
+  if (isLocked(current)) return;
   progressFor(current).entries = readEntries();
   if (saveFor !== null && saveFor !== current) flushSave();
   saveFor = current;
@@ -189,16 +232,26 @@ function flushSave() {
 
 
 // ---------- Draw the client buttons ----------
-// A finished client gets a green check, and a count shows how many are done.
+// Practice clients 1 to 5, then a labeled group for the exam-format clients 6 to 10.
+// A finished client turns solid green.
 function drawTabs() {
   const nav = document.getElementById("client-tabs");
   nav.innerHTML = "";
   CLIENTS.forEach(function (c, i) {
+    if (i === EXAM_FROM) {
+      const label = document.createElement("span");
+      label.className = "tab-group-label";
+      label.textContent = "Exam format";
+      nav.appendChild(label);
+    }
     const b = document.createElement("button");
-    b.className = "tab" + (i === current ? " active" : "");
+    const p = store.progress[i] || {};
+    b.className = "tab" + (isExam(i) ? " exam" : "") + (isDone(i) ? " done" : "") + (i === current ? " active" : "");
     if (i === current) b.setAttribute("aria-current", "true");
-    b.innerHTML = (isDone(i) ? '<span class="done-mark" aria-label="done">&#10003;</span>' : "") +
-      (i + 1) + ". " + c.first.split(" ")[0];
+    let text = (i + 1) + ". " + firstName(i);
+    if (isExam(i) && isDone(i)) text += " " + p.best + "/" + MAX_POINTS;
+    b.innerHTML = (isDone(i) ? '<span class="done-mark" aria-hidden="true">&#10003;</span>' : "") + text +
+      (isDone(i) ? '<span class="sr-only"> (done)</span>' : "");
     b.addEventListener("click", function () {
       if (i === current) return;
       current = i;
@@ -312,34 +365,82 @@ function drawLines(list, boxId, c) {
   });
 }
 
+// Keep the "Standard Deduction for Single" box level with line 12
+function alignDeductionBox() {
+  const row = document.querySelector('#page1-lines input[data-line="12"]');
+  const sidebar = document.querySelector(".f-page .f-sidebar");
+  const sd = sidebar && sidebar.querySelector(".sd-box");
+  if (!row || !sd) return;
+  const top = row.closest(".f-line").getBoundingClientRect().top - sidebar.getBoundingClientRect().top;
+  sd.style.top = Math.max(0, top) + "px";
+}
+
 
 // ---------- Show a client (called when a client button is clicked) ----------
 function showClient() {
   flushSave();
   const c = CLIENTS[current];
+  const exam = isExam(current);
 
+  document.body.classList.toggle("exam-mode", exam);
   drawTabs();
   document.getElementById("client-name").textContent =
     "Client " + (current + 1) + ": " + c.first + ". " + c.last + ", age " + c.age;
   document.getElementById("client-story").textContent = c.story;
+  document.getElementById("exam-note").hidden = !exam;
   drawW2(c);
   drawLines(PAGE1_LINES, "page1-lines", c);
   drawLines(PAGE2_LINES, "page2-lines", c);
+  alignDeductionBox();
   disarmStartOver();
   clearMarks();
   fillEntries(progressFor(current).entries || {});   // bring back this client's saved work
+  setLocked(isLocked(current));
+  updateCheckButton();
+
+  // A finished exam client shows its final marks and score again
+  if (isLocked(current)) {
+    showMarks(grade(), false);
+    showScore(finalMessage(progressFor(current)), "score-final", true);
+  } else if (exam && !(progressFor(current).attempts) && !tourRunning()) {
+    showExamIntro();
+  }
+}
+
+// Turn the form's inputs on or off (a finished exam client is read-only)
+function setLocked(locked) {
+  document.querySelectorAll(".f-grid input[data-field], .f-lines input[data-line], input[name=status], input[name=digital], #dep-you")
+    .forEach(function (inp) { inp.disabled = locked; });
+  document.getElementById("btn-clear").hidden = locked;
+}
+
+// "Check my work" for practice; "Submit (2 of 3)" for exam format
+function updateCheckButton() {
+  const btn = document.getElementById("btn-check");
+  const p = progressFor(current);
+  if (!isExam(current)) {
+    btn.textContent = "Check my work";
+    btn.disabled = false;
+  } else if (isLocked(current)) {
+    btn.textContent = "Submitted";
+    btn.disabled = true;
+  } else {
+    btn.textContent = "Submit (" + ((p.attempts || 0) + 1) + " of " + MAX_SUBMITS + ")";
+    btn.disabled = false;
+  }
 }
 
 
 // ---------- "Start over": erase this client's work ----------
 // It takes two clicks, so one slip of the mouse can't erase everything.
+// Scores already earned are kept.
 let armTimer = null;
 
 function startOver() {
   const btn = document.getElementById("btn-clear");
   if (!btn.classList.contains("armed")) {
     btn.classList.add("armed");
-    btn.textContent = "Erase " + CLIENTS[current].first.split(" ")[0] + "'s work? Click again";
+    btn.textContent = "Erase " + firstName(current) + "'s answers? Click again";
     armTimer = setTimeout(disarmStartOver, 4000);
     return;
   }
@@ -370,14 +471,6 @@ function clearMarks() {
   document.getElementById("score").hidden = true;
 }
 
-
-// ---------- Mark one item right or wrong ----------
-// "el" is the thing to outline, "hintEl" is where the message goes.
-function mark(el, isRight, hintEl, message) {
-  el.classList.add(isRight ? "ok" : "fix");
-  if (hintEl) hintEl.textContent = isRight ? "" : message;
-}
-
 // Make (or find) a hint spot right after a header field
 function hintAfter(el) {
   let h = el.parentElement.querySelector(".hint");
@@ -390,128 +483,154 @@ function hintAfter(el) {
 }
 
 
-// ---------- "Check my work" ----------
-function checkWork() {
-  clearMarks();
+// ---------- Grade the form (does not change anything on screen) ----------
+// Returns every box with right/wrong and a hint, plus the rubric points.
+function grade() {
   const c = CLIENTS[current];
   const ans = answersFor(c);
-  let right = 0;
-  let total = 0;
+  const box = {};
 
-  // --- Header text boxes ---
+  // Header text boxes
   const headerChecks = [
-    { id: "h-first",   want: c.first,   tip: "Copy the first name and middle initial from W-2 Box e." },
-    { id: "h-last",    want: c.last,    tip: "Copy the last name from W-2 Box e." },
-    { id: "h-ssn",     want: c.ssn,     tip: "Copy the number from W-2 Box a." },
-    { id: "h-address", want: c.address, tip: "Copy the street address from W-2 Box f." },
-    { id: "h-apt",     want: c.apt,     tip: c.apt ? "Look for the Apt number in W-2 Box f." : "This client has no apartment number. Leave it blank." },
-    { id: "h-city",    want: c.city,    tip: "Copy the city from W-2 Box f." },
-    { id: "h-state",   want: c.state,   tip: "Use the 2-letter state code from W-2 Box f." },
-    { id: "h-zip",     want: c.zip,     tip: "Copy the ZIP code from W-2 Box f." }
+    { key: "first",   id: "h-first",   want: c.first,   tip: "Copy the first name and middle initial from W-2 Box e." },
+    { key: "last",    id: "h-last",    want: c.last,    tip: "Copy the last name from W-2 Box e." },
+    { key: "ssn",     id: "h-ssn",     want: c.ssn,     tip: "Copy the number from W-2 Box a." },
+    { key: "address", id: "h-address", want: c.address, tip: "Copy the street address from W-2 Box f." },
+    { key: "apt",     id: "h-apt",     want: c.apt,     tip: c.apt ? "Look for the Apt number in W-2 Box f." : "This client has no apartment number. Leave it blank." },
+    { key: "city",    id: "h-city",    want: c.city,    tip: "Copy the city from W-2 Box f." },
+    { key: "state",   id: "h-state",   want: c.state,   tip: "Use the 2-letter state code from W-2 Box f." },
+    { key: "zip",     id: "h-zip",     want: c.zip,     tip: "Copy the ZIP code from W-2 Box f." }
   ];
-
   headerChecks.forEach(function (h) {
     const inp = document.getElementById(h.id);
-    let typed = tidy(inp.value);
-    if (h.id === "h-apt") typed = typed.replace(/^apt ?/, "");   // "Apt 3" and "3" both count
-    const isRight = typed === tidy(h.want);
-    mark(inp, isRight, hintAfter(inp), h.tip);
-    total++;
-    if (isRight) right++;
+    let ok;
+    if (h.key === "ssn") {
+      ok = ssnCore(inp.value) === ssnCore(h.want);                // dashes optional
+    } else {
+      let typed = tidy(inp.value);
+      if (h.key === "apt") typed = typed.replace(/^apt ?/, "");   // "Apt 3" and "3" both count
+      ok = typed === tidy(h.want);
+    }
+    box[h.key] = { ok: ok, el: inp, hintEl: hintAfter(inp), msg: h.tip };
   });
 
-  // --- Filing status: should be Single ---
+  // Filing status: should be Single
   const status = document.querySelector("input[name=status]:checked");
-  const statusRight = status !== null && status.value === "single";
-  mark(document.getElementById("h-status"), statusRight, hintAfter(document.querySelector("#h-status label:last-of-type")),
-    "Every client in this practice files Single.");
-  total++; if (statusRight) right++;
+  box.status = { ok: status !== null && status.value === "single", el: document.getElementById("h-status"),
+    hintEl: hintAfter(document.querySelector("#h-status label:last-of-type")), msg: "Every client in this practice files Single." };
 
-  // --- Digital assets: should be No ---
+  // Digital assets: should be No
   const digital = document.querySelector("input[name=digital]:checked");
-  const digitalRight = digital !== null && digital.value === "no";
-  mark(document.getElementById("h-digital"), digitalRight, hintAfter(document.querySelector("#h-digital label:last-of-type")),
-    "Read the story card. No one here has digital assets.");
-  total++; if (digitalRight) right++;
+  box.digital = { ok: digital !== null && digital.value === "no", el: document.getElementById("h-digital"),
+    hintEl: hintAfter(document.querySelector("#h-digital label:last-of-type")), msg: "Read the story card. No one here has digital assets." };
 
-  // --- Dependent checkbox: comes from the story ---
-  const depBox = document.getElementById("dep-you").checked;
-  const depRight = depBox === c.dependent;
-  mark(document.getElementById("h-dependent"), depRight, hintAfter(document.getElementById("dep-you")),
-    "Read the story again. Do the parents claim this person?");
-  total++; if (depRight) right++;
+  // Dependent checkbox: comes from the story
+  box.dep = { ok: document.getElementById("dep-you").checked === c.dependent, el: document.getElementById("h-dependent"),
+    hintEl: hintAfter(document.getElementById("dep-you")), msg: "Read the story again. Do the parents claim this person?" };
 
-  // --- The money lines ---
+  // The money lines
   Object.keys(ans).forEach(function (lineNum) {
     const inp = document.querySelector(`input[data-line="${lineNum}"]`);
-    const hint = document.querySelector(`.hint[data-hint="${lineNum}"]`);
     const want = ans[lineNum];
     const got = readNumber(inp.value);
-    let isRight;
-    let msg = "";
-
-    if (got === "cents") {
-      isRight = false;
-      msg = "Whole dollars only. Leave off the cents.";
-    } else if (got === "bad") {
-      isRight = false;
-      msg = "Type a number, like 19,600.";
-    } else if (want === null) {
-      // This line should be blank (or 0)
-      isRight = (got === null || got === 0);
-      msg = "Leave this blank. Compare Line 25a and Line 24. Which is bigger?";
-    } else {
-      isRight = (got === want);
-      msg = hintFor(lineNum, got, c);
-    }
-
-    mark(inp, isRight, hint, msg);
-    total++;
-    if (isRight) right++;
+    let ok, msg;
+    if (got === "bad") { ok = false; msg = "Type a number, like 19,600."; }
+    else if (want === null) { ok = (got === null || got === 0); msg = "Leave this blank. Compare Line 25a and Line 24. Which is bigger?"; }
+    else { ok = (got === want); msg = hintFor(lineNum, got, c); }
+    box[lineNum] = { ok: ok, el: inp, hintEl: document.querySelector(`.hint[data-hint="${lineNum}"]`), msg: msg };
   });
 
-  // --- Score message (shown in the top bar, so it's always in view) ---
+  // Rubric points
+  let points = 0;
+  RUBRIC.forEach(function (item) {
+    if (item.boxes.every(function (k) { return box[k].ok; })) points += item.pts;
+  });
+  return { box: box, points: points };
+}
+
+// Outline each box green or orange; hints only when withHints is true (practice)
+function showMarks(g, withHints) {
+  Object.keys(g.box).forEach(function (k) {
+    const b = g.box[k];
+    b.el.classList.add(b.ok ? "ok" : "fix");
+    if (b.hintEl) b.hintEl.textContent = (b.ok || !withHints) ? "" : b.msg;
+  });
+}
+
+// Show the score bar in the top bar. withNext adds a "Next client" button.
+function showScore(text, kind, withNext) {
   const score = document.getElementById("score");
   score.hidden = false;
-  score.className = "score " + (right === total ? "score-good" : "score-work");
-
-  // Save this attempt to the student's account
-  const p = progressFor(current);
-  if (saveFor === current) { clearTimeout(saveTimer); saveFor = null; }
-  p.entries = readEntries();
-  const attempt = { right: right, total: total, at: Date.now() };
-  p.attempts = (p.attempts || 0) + 1;
-  p.history = (p.history || []).concat([attempt]);
-  p.last = right;
-  p.best = Math.max(p.best || 0, right);
-  p.total = total;
-  const firstFinish = right === total && !p.done;
-  if (right === total) p.done = true;
-  store.recordCheck(current, p, attempt);
-  if (firstFinish) drawTabs();
-
-  if (right < total) {
-    score.textContent = right + " of " + total + " correct. Fix the boxes with an orange outline.";
-    return;
-  }
-
-  // All correct: offer the next client
+  score.className = "score " + kind;
+  score.textContent = text;
   const next = nextUnfinished();
-  const name = CLIENTS[current].first.split(" ")[0];
-  if (next === null) {
-    score.textContent = "All " + total + " correct. That's all " + CLIENTS.length + " clients done. Great work!";
-    return;
-  }
-  score.textContent = "All " + total + " correct. " + name + "'s return is done.";
+  if (!withNext || next === null) return;
   const btn = document.createElement("button");
   btn.className = "btn btn-primary";
-  btn.textContent = "Next: client " + (next + 1) + ", " + CLIENTS[next].first.split(" ")[0] + " →";
+  btn.textContent = "Next: client " + (next + 1) + ", " + firstName(next);
   btn.addEventListener("click", function () {
     current = next;
     showClient();
     window.scrollTo(0, 0);
   });
   score.appendChild(btn);
+}
+
+function finalMessage(p) {
+  return "Final score: " + p.best + " of " + MAX_POINTS + " points (your best of " +
+    (p.attempts || 0) + (p.attempts === 1 ? " submit)." : " submits).");
+}
+
+
+// ---------- "Check my work" / "Submit" ----------
+function checkWork() {
+  if (isLocked(current)) return;
+  clearMarks();
+  const exam = isExam(current);
+  const g = grade();
+  showMarks(g, !exam);   // exam format: outlines, but no hints
+
+  // Save this attempt to the student's account
+  const p = progressFor(current);
+  if (saveFor === current) { clearTimeout(saveTimer); saveFor = null; }
+  p.entries = readEntries();
+  const attempt = { right: g.points, total: MAX_POINTS, at: Date.now() };
+  p.attempts = (p.attempts || 0) + 1;
+  p.history = (p.history || []).concat([attempt]);
+  p.last = g.points;
+  p.best = Math.max(p.best || 0, g.points);
+  p.total = MAX_POINTS;
+  const perfect = g.points === MAX_POINTS;
+  const wasDone = !!p.done;
+  if (perfect || (exam && p.attempts >= MAX_SUBMITS)) p.done = true;
+  store.recordCheck(current, p, attempt);
+  if (p.done && !wasDone) drawTabs();
+  updateCheckButton();
+
+  const name = firstName(current);
+  const allDone = doneCount() === CLIENTS.length;
+
+  if (!exam) {
+    if (!perfect) {
+      showScore(g.points + " of " + MAX_POINTS + " points. Fix the boxes with an orange outline, then check again.", "score-work", false);
+      return;
+    }
+    showScore("20 of 20 points. " + name + "'s return is done." + (allDone ? " That's all 10 clients." : ""), "score-good", true);
+    celebrate();
+    return;
+  }
+
+  // Exam format
+  if (!p.done) {
+    const left = MAX_SUBMITS - p.attempts;
+    showScore("Submit " + p.attempts + " of " + MAX_SUBMITS + ": " + g.points + " of " + MAX_POINTS + " points. Best so far: " +
+      p.best + ". " + left + (left === 1 ? " submit" : " submits") + " left. Fix the boxes with an orange outline and submit again.",
+      "score-work", false);
+    return;
+  }
+  setLocked(true);
+  showScore(finalMessage(p) + (allDone ? " That's all 10 clients." : ""), perfect ? "score-good" : "score-final", true);
+  if (perfect) celebrate();
 }
 
 // The next client after this one that isn't done yet (wraps around), or null if all are done
@@ -523,12 +642,12 @@ function nextUnfinished() {
   return null;
 }
 
-// A helpful message for a wrong number, based on common mistakes
+// A helpful message for a wrong number, based on common mistakes (practice only)
 function hintFor(lineNum, got, c) {
   if (lineNum === "1a") {
     if (got === c.box3 && c.box3 !== c.box1) return "That is Box 3. Line 1a comes from Box 1.";
     if (got === c.box2) return "That is Box 2. Line 1a comes from Box 1.";
-    return "Copy W-2 Box 1 in whole dollars.";
+    return "Copy the amount in W-2 Box 1.";
   }
   if (lineNum === "12") return "Single filers get the same standard deduction in 2026. Check the box on the left of the form.";
   if (lineNum === "15") {
@@ -536,9 +655,9 @@ function hintFor(lineNum, got, c) {
     return "Line 1a minus Line 12. If that is less than 0, write 0.";
   }
   if (lineNum === "25a") {
-    if (Math.round(got) === Math.round(c.box4) || got === Math.floor(c.box4)) return "That is Box 4 (Social Security). Line 25a comes from Box 2.";
+    if (got === c.box4 || got === Math.round(c.box4) || got === Math.floor(c.box4)) return "That is Box 4 (Social Security). Line 25a comes from Box 2.";
     if (got === c.box1) return "That is Box 1. Line 25a comes from Box 2.";
-    return "Copy W-2 Box 2 in whole dollars.";
+    return "Copy the amount in W-2 Box 2.";
   }
   if (lineNum === "34" || lineNum === "37") {
     return "Bigger minus smaller. Compare Line 25a and Line 24.";
@@ -547,8 +666,9 @@ function hintFor(lineNum, got, c) {
 }
 
 
-// ---------- "Show answers" (answers appear in red) ----------
+// ---------- "Show answers" (teacher only; answers appear in red) ----------
 function showAnswers() {
+  if (!store.isTeacher) return;
   clearMarks();
   const c = CLIENTS[current];
   const ans = answersFor(c);
@@ -580,10 +700,33 @@ function showAnswers() {
 }
 
 
+// ---------- Exam-format pop-up (opens before the first submit on clients 6 to 10) ----------
+function showExamIntro() {
+  const modal = document.getElementById("exam-intro");
+  document.getElementById("exam-intro-title").textContent =
+    "Client " + (current + 1) + " is in exam format";
+  document.getElementById("exam-intro-go").textContent = "Start client " + (current + 1);
+  modal.hidden = false;
+  requestAnimationFrame(function () { modal.classList.add("open"); });
+  document.getElementById("exam-intro-go").focus();
+}
+
+function closeExamIntro() {
+  const modal = document.getElementById("exam-intro");
+  modal.classList.remove("open");
+  setTimeout(function () { modal.hidden = true; }, 180);
+}
+
+
 // ---------- Hook up the buttons and start ----------
 document.getElementById("btn-check").addEventListener("click", checkWork);
 document.getElementById("btn-answers").addEventListener("click", showAnswers);
 document.getElementById("btn-clear").addEventListener("click", startOver);
+document.getElementById("btn-tour").addEventListener("click", function () { startTour(); });
+document.getElementById("exam-intro-go").addEventListener("click", closeExamIntro);
+document.getElementById("exam-intro").addEventListener("keydown", function (e) {
+  if (e.key === "Escape") closeExamIntro();
+});
 
 // Keep the W-2 column just under the top bar, however tall the bar gets
 const topbar = document.querySelector(".topbar");
@@ -591,9 +734,13 @@ new ResizeObserver(function () {
   document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
 }).observe(topbar);
 
+// Re-level the standard deduction box when the form changes size (fonts loading, window resizing)
+new ResizeObserver(alignDeductionBox).observe(document.querySelector(".form1040"));
+
 // ---------- Start (main.js calls this after the student signs in) ----------
 function startPractice(s) {
   store = s;
+  document.getElementById("btn-answers").hidden = !store.isTeacher;
 
   // Open on the client they were last working on, or else the first one not done
   if (typeof store.lastClient === "number" && CLIENTS[store.lastClient]) current = store.lastClient;
@@ -605,6 +752,19 @@ function startPractice(s) {
   form.addEventListener("change", saveCurrent);
   window.addEventListener("pagehide", flushSave);
 
+  // SSN typed without dashes: add them when the student leaves the box
+  document.getElementById("h-ssn").addEventListener("blur", function () {
+    const formatted = formatSsn(this.value);
+    if (formatted !== this.value) { this.value = formatted; saveCurrent(); }
+  });
+
+  // First visit: the tour, on client 1
+  if (!store.tourSeen) {
+    current = 0;
+    showClient();
+    startTour();
+    return;
+  }
   showClient();
 }
 

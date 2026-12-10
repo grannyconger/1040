@@ -23,7 +23,7 @@ service cloud.firestore {
       allow create, update: if fromSchool()
         && request.auth.uid == uid
         && request.resource.data.email == request.auth.token.email.lower()
-        && request.resource.data.keys().hasOnly(['name', 'email', 'lastActive', 'lastClient', 'progress']);
+        && request.resource.data.keys().hasOnly(['name', 'email', 'lastActive', 'lastClient', 'progress', 'tourSeen']);
 
       allow delete: if false;
     }
