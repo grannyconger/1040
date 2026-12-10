@@ -12,6 +12,8 @@ Built for desktop and laptop screens.
 4. Click **Check my work** (practice) or **Submit** (exam format). Green outlines are right, orange ones need fixing.
 5. A finished client's button turns solid green. A perfect 20 of 20 gets confetti.
 
+Students must be in full screen (a **Go full screen** button covers the page until they are; Esc brings it back). The teacher isn't required to. A **Calculator** button at the bottom right opens a calculator students can drag anywhere by its top bar.
+
 Work saves to the student's account as they type. **Start over** erases only the current client's answers (never scores) and asks for a second click first. **Show answers** appears only for the teacher.
 
 ## Scoring (the same for every client, and for the exam)
@@ -34,7 +36,7 @@ Every return is scored out of **20 points**. Each item is all or nothing:
 | Refund or amount owed (lines 34 and 37 both right) | 4 |
 
 - **Practice (clients 1 to 5):** check as many times as you like, with hints. Done at 20 of 20.
-- **Exam format (clients 6 to 10):** up to 3 submits, the best score counts, and wrong boxes get an outline but no hint. Done after a 20 or the third submit; then the client locks.
+- **Exam format (clients 6 to 10):** 2 submits, the best score counts, and wrong boxes get an outline but no hint. Done after a 20 or the second submit; then the client locks.
 
 ## Teacher view
 
@@ -51,6 +53,7 @@ Sign in as bweaver@greermiddlecollege.org to open `teacher.html`: one matrix per
 - `main.js`: the sign-in screen, and loading/saving each student's work
 - `tour.js`: the first-visit tour
 - `confetti.js`: the 20-of-20 celebration
+- `calc.js`: the draggable calculator
 - `teacher.html`, `teacher.js`, `teacher.css`: the teacher view
 - `firestore.rules`: who can read and write what (deploy with `firebase deploy --only firestore:rules --project tax-1040-practice`)
 - `index.html`: the page layout and the Form 1040

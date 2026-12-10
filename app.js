@@ -4,12 +4,12 @@
 //   2. Checks the student's answers when they click "Check my work"
 //      and saves each attempt to the student's account (through main.js)
 //   3. Shows the answers in red when they click "Show answers" (teacher only)
-//   4. Runs clients 6 to 10 in exam format (3 submits, best score counts, no hints)
+//   4. Runs clients 6 to 10 in exam format (2 submits, best score counts, no hints)
 
 // ---------- Settings ----------
 const STANDARD_DEDUCTION = 16100;   // 2026, Single
 const EXAM_FROM = 5;                // clients 6 to 10 (index 5 and up) use the exam format
-const MAX_SUBMITS = 3;              // exam format: submits allowed per client
+const MAX_SUBMITS = 2;              // exam format: submits allowed per client
 
 // Which client is showing right now (0 = the first one)
 let current = 0;
@@ -177,7 +177,12 @@ function progressFor(i) {
 }
 function isExam(i) { return i >= EXAM_FROM; }
 // Done = practice client with all 20 points, or exam client that's finished (perfect, or out of submits)
-function isDone(i) { return !!(store.progress[i] && store.progress[i].done); }
+function isDone(i) {
+  const p = store.progress[i];
+  if (!p) return false;
+  // Exam format also counts as done once the submits are used up
+  return !!p.done || (isExam(i) && (p.attempts || 0) >= MAX_SUBMITS);
+}
 // An exam client that's finished can't be changed
 function isLocked(i) { return isExam(i) && isDone(i); }
 function doneCount() {
@@ -241,15 +246,15 @@ function drawTabs() {
     if (i === EXAM_FROM) {
       const label = document.createElement("span");
       label.className = "tab-group-label";
-      label.textContent = "Exam format";
+      label.textContent = "Exam";
       nav.appendChild(label);
     }
     const b = document.createElement("button");
     const p = store.progress[i] || {};
     b.className = "tab" + (isExam(i) ? " exam" : "") + (isDone(i) ? " done" : "") + (i === current ? " active" : "");
     if (i === current) b.setAttribute("aria-current", "true");
-    let text = (i + 1) + ". " + firstName(i);
-    if (isExam(i) && isDone(i)) text += " " + p.best + "/" + MAX_POINTS;
+    const text = (i + 1) + ". " + firstName(i);
+    if (isExam(i) && isDone(i)) b.title = "Final score: " + p.best + " of " + MAX_POINTS;
     b.innerHTML = (isDone(i) ? '<span class="done-mark" aria-hidden="true">&#10003;</span>' : "") + text +
       (isDone(i) ? '<span class="sr-only"> (done)</span>' : "");
     b.addEventListener("click", function () {
@@ -259,12 +264,9 @@ function drawTabs() {
     });
     nav.appendChild(b);
   });
-  if (doneCount() > 0) {
-    const p = document.createElement("span");
-    p.className = "progress";
-    p.textContent = doneCount() + " of " + CLIENTS.length + " done";
-    nav.appendChild(p);
-  }
+  // "3 of 10 done", beside the title
+  document.getElementById("progress").textContent =
+    doneCount() > 0 ? doneCount() + " of " + CLIENTS.length + " done" : "";
 }
 
 
@@ -414,7 +416,7 @@ function setLocked(locked) {
   document.getElementById("btn-clear").hidden = locked;
 }
 
-// "Check my work" for practice; "Submit (2 of 3)" for exam format
+// "Check my work" for practice; "Submit (1 of 2)" for exam format
 function updateCheckButton() {
   const btn = document.getElementById("btn-check");
   const p = progressFor(current);
@@ -564,16 +566,23 @@ function showScore(text, kind, withNext) {
   score.className = "score " + kind;
   score.textContent = text;
   const next = nextUnfinished();
-  if (!withNext || next === null) return;
-  const btn = document.createElement("button");
-  btn.className = "btn btn-primary";
-  btn.textContent = "Next: client " + (next + 1) + ", " + firstName(next);
-  btn.addEventListener("click", function () {
-    current = next;
-    showClient();
-    window.scrollTo(0, 0);
-  });
-  score.appendChild(btn);
+  if (withNext && next !== null) {
+    const btn = document.createElement("button");
+    btn.className = "btn btn-primary";
+    btn.textContent = "Next: client " + (next + 1) + ", " + firstName(next);
+    btn.addEventListener("click", function () {
+      current = next;
+      showClient();
+      window.scrollTo(0, 0);
+    });
+    score.appendChild(btn);
+  }
+  const x = document.createElement("button");
+  x.className = "score-close";
+  x.setAttribute("aria-label", "Close message");
+  x.innerHTML = "&times;";
+  x.addEventListener("click", function () { score.hidden = true; });
+  score.appendChild(x);
 }
 
 function finalMessage(p) {
@@ -737,10 +746,28 @@ new ResizeObserver(function () {
 // Re-level the standard deduction box when the form changes size (fonts loading, window resizing)
 new ResizeObserver(alignDeductionBox).observe(document.querySelector(".form1040"));
 
+// ---------- Full screen is required for students ----------
+// A cover with a "Go full screen" button shows whenever the page isn't full screen.
+// The teacher isn't required to. Browsers without full screen support aren't blocked.
+function fullScreenSupported() { return !!(document.documentElement.requestFullscreen && document.fullscreenEnabled); }
+function updateFullScreenGate() {
+  const need = store && !store.isTeacher && fullScreenSupported() && !document.fullscreenElement;
+  const gate = document.getElementById("fs-gate");
+  gate.hidden = !need;
+  if (need) document.getElementById("fs-go").focus();
+}
+document.getElementById("fs-go").addEventListener("click", function () {
+  document.documentElement.requestFullscreen().catch(function () { /* the browser said no: the cover stays */ });
+});
+document.addEventListener("fullscreenchange", updateFullScreenGate);
+
+
 // ---------- Start (main.js calls this after the student signs in) ----------
 function startPractice(s) {
   store = s;
   document.getElementById("btn-answers").hidden = !store.isTeacher;
+  document.getElementById("calc-fab").hidden = false;
+  updateFullScreenGate();
 
   // Open on the client they were last working on, or else the first one not done
   if (typeof store.lastClient === "number" && CLIENTS[store.lastClient]) current = store.lastClient;

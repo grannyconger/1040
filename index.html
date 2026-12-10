@@ -49,31 +49,34 @@
   <!-- ===== THE PRACTICE (hidden until signed in) ===== -->
   <div id="app" hidden>
 
-  <!-- ===== TOP BAR: title, client buttons, and action buttons ===== -->
+  <!-- ===== TOP BAR: one thin row. Left: title and account stacked; middle: clients; right: actions ===== -->
   <header class="topbar">
     <div class="brand">
-      <h1>Tax Return Practice</h1>
+      <div class="brand-line">
+        <h1>Tax Return Practice</h1>
+        <span id="progress" class="progress"></span>
+      </div>
       <div class="who">
         <span id="who-name"></span>
         <span id="save-status" class="save-status" role="status"></span>
+        <button id="btn-tour" class="btn-text small">Tour</button>
         <a id="teacher-link" class="btn-text small" href="teacher.html" hidden>Teacher view</a>
         <button id="btn-signout" class="btn-text small">Sign out</button>
       </div>
     </div>
 
-    <!-- One button per client, plus a "done" count. app.js fills this in. -->
+    <!-- One button per client. app.js fills this in. -->
     <nav id="client-tabs" class="client-tabs" aria-label="Choose a client"></nav>
 
     <div class="actions">
       <button id="btn-check" class="btn btn-primary">Check my work</button>
       <button id="btn-clear" class="btn-text">Start over</button>
       <button id="btn-answers" class="btn-text" hidden>Show answers</button>
-      <button id="btn-tour" class="btn-text">Tour</button>
     </div>
-
-    <!-- Score message after "Check my work". It lives in the top bar so it is always in view. -->
-    <div id="score" class="score" role="status" hidden></div>
   </header>
+
+  <!-- Score message after "Check my work": pinned to the bottom of the screen, so the header never changes height -->
+  <div id="score" class="score" role="status" hidden></div>
 
   <!-- ===== MAIN AREA: client info on the left, the 1040 on the right ===== -->
   <main class="workspace">
@@ -86,7 +89,7 @@
         <h2 id="client-name">Client</h2>
         <p id="client-story"></p>
         <p class="facts">Filing status: <b>Single</b> &nbsp;|&nbsp; Digital assets in 2026: <b>No</b></p>
-        <p id="exam-note" class="exam-note" hidden>Exam format: up to 3 submits, your best score counts, and wrong boxes get an outline but no hint.</p>
+        <p id="exam-note" class="exam-note" hidden>Exam format: 2 submits, your best score counts, and wrong boxes get an outline but no hint.</p>
       </div>
 
       <!-- The 4 steps, as a reminder -->
@@ -250,11 +253,53 @@
       <h2 id="exam-intro-title">Exam format</h2>
       <p>Clients 6 to 10 work the way the exam does.</p>
       <ul>
-        <li>You get <b>3 submits</b>. Your <b>best score</b> counts.</li>
+        <li>You get <b>2 submits</b>. Your <b>best score</b> counts.</li>
         <li>After each submit, wrong boxes get an orange outline, but <b>no hints</b>.</li>
         <li>Scored out of <b>20 points</b>, the same as every client.</li>
       </ul>
       <button id="exam-intro-go" class="btn btn-exam">Start</button>
+    </div>
+  </div>
+
+  <!-- ===== CALCULATOR (calc.js): opens from the button at the bottom left; drag it by its top bar ===== -->
+  <button id="calc-fab" class="calc-fab" aria-expanded="false" aria-controls="calc" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8" y="6" width="8" height="3.5" rx="0.8" fill="currentColor"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><circle cx="9" cy="17" r="1.1" fill="currentColor"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/><circle cx="15" cy="17" r="1.1" fill="currentColor"/></svg>
+    Calculator
+  </button>
+  <section id="calc" class="calc" role="dialog" aria-label="Calculator" hidden inert>
+    <div class="calc-bar" id="calc-bar">
+      <span class="calc-grip" aria-hidden="true"></span>
+      <span class="calc-title">Calculator</span>
+      <button id="calc-close" class="calc-close" aria-label="Close calculator">&times;</button>
+    </div>
+    <div class="calc-screen">
+      <div id="calc-expr" class="calc-expr"></div>
+      <div id="calc-value" class="calc-value" aria-live="polite">0</div>
+    </div>
+    <div class="calc-keys">
+      <button data-k="C" class="k-fn">C</button>
+      <button data-k="Backspace" class="k-fn" aria-label="Delete last digit">&#9003;</button>
+      <button data-k="%" class="k-fn">%</button>
+      <button data-k="/" class="k-op" aria-label="Divide">&divide;</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="*" class="k-op" aria-label="Times">&times;</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="-" class="k-op" aria-label="Minus">&minus;</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="+" class="k-op" aria-label="Plus">+</button>
+      <button data-k="0" class="k-wide">0</button><button data-k=".">.</button>
+      <button data-k="=" class="k-eq" aria-label="Equals">=</button>
+    </div>
+  </section>
+
+  <!-- ===== FULL SCREEN REQUIRED (students): covers the page until it's in full screen ===== -->
+  <div id="fs-gate" class="fs-gate" hidden>
+    <div class="fs-card" role="dialog" aria-modal="true" aria-labelledby="fs-title">
+      <svg class="fs-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2 id="fs-title">Full screen is required</h2>
+      <p>The practice runs in full screen, the same as the exam. Your work is saved, so nothing is lost.</p>
+      <button id="fs-go" class="btn btn-primary">Go full screen</button>
+      <p class="fs-fine">Pressing Esc leaves full screen and brings you back here.</p>
     </div>
   </div>
 
@@ -266,6 +311,7 @@
   <script src="app.js"></script>
   <script src="tour.js"></script>
   <script src="confetti.js"></script>
+  <script src="calc.js"></script>
   <script type="module" src="main.js"></script>
 </body>
 </html>

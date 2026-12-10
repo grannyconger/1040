@@ -8,7 +8,7 @@ import {
 import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 const HELP_AT = 3;     // practice: this many checks without finishing = "Needs help"
-const EXAM_FROM = 5;   // clients 6 to 10 are exam format (best of 3 submits)
+const EXAM_FROM = 5;   // clients 6 to 10 are exam format (best of 2 submits)
 
 const summaryEl = document.getElementById("t-summary");
 const listEl = document.getElementById("t-students");
@@ -78,7 +78,7 @@ function esc(t) {
 // done / help / work / none
 function stateOf(p, i) {
   if (!p) return "none";
-  if (p.done) return "done";
+  if (p.done || (i >= EXAM_FROM && (p.attempts || 0) >= 2)) return "done";
   if (i < EXAM_FROM && (p.attempts || 0) >= HELP_AT) return "help";
   if (p.attempts || (p.entries && Object.values(p.entries).some(function (v) { return v; }))) return "work";
   return "none";
@@ -130,12 +130,12 @@ function matrixFor(s) {
 
   const body =
     row("Status", function (p, i) {
-      if (i >= EXAM_FROM && p && p.done) return "Final " + p.best + "/" + p.total;
+      if (i >= EXAM_FROM && stateOf(p, i) === "done") return "Final " + p.best + "/" + p.total;
       return STATE_WORDS[stateOf(p, i)];
     }) +
     row("Checks", function (p, i) {
       if (!p || !p.attempts) return "";
-      return i >= EXAM_FROM ? p.attempts + " of 3" : p.attempts;
+      return i >= EXAM_FROM ? p.attempts + " of 2" : p.attempts;
     }) +
     row("Scores in order", function (p) {
       if (!p || !p.history || !p.history.length) return "";

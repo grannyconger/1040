@@ -8,7 +8,7 @@ const TOUR_STEPS = [
   {
     target: ["#client-tabs"],
     title: "Your 10 clients",
-    text: "Each button is one person whose return you'll file. Clients 1 to 5 are practice: check as often as you want, with hints. Clients 6 to 10 work like the exam. A button turns solid green when you finish it."
+    text: "Each button is one person whose return you'll file. Clients 1 to 5 are practice: check as often as you want, with hints. Clients 6 to 10 work like the exam: 2 submits, best score counts. A button turns solid green when you finish it."
   },
   {
     target: [".story-card"],
@@ -44,6 +44,11 @@ const TOUR_STEPS = [
     target: ["#btn-check"],
     title: "Check my work",
     text: "Scores your return out of 20 points, the same way as the exam. Green outlines are right, orange ones need fixing. The money lines are worth the most."
+  },
+  {
+    target: ["#calc-fab"],
+    title: "Calculator",
+    text: "Opens a calculator for the subtract and compare steps. Drag it by its top bar to anywhere on the screen, so it never covers what you need."
   },
   {
     target: [".who"],
