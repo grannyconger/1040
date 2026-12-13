@@ -448,7 +448,7 @@ function showClient() {
   if (isLocked(current)) {
     const g = grade();
     showMarks(g, false);
-    if (examMode && examMode.review) redAnswers(g);
+    if (examMode) redAnswers(g);
     showScore(examMode ? examMessage(progressFor(current)) : finalMessage(progressFor(current)), "score-final", true);
   } else if (exam && !examMode && !(progressFor(current).attempts) && !tourRunning()) {
     showExamIntro();
@@ -465,7 +465,7 @@ function setLocked(locked) {
 // "Check my work" for practice; "Submit (1 of 2)" for exam format
 function updateCheckButton() {
   const btn = document.getElementById("btn-check");
-  btn.hidden = !!(examMode && examMode.review);   // nothing to submit while reviewing
+  btn.hidden = !!(examMode && (examMode.review || isLocked(current)));   // nothing to submit on a submitted return
   const p = progressFor(current);
   if (!isExam(current)) {
     btn.textContent = "Check my work";
@@ -626,6 +626,13 @@ function showScore(text, kind, withNext) {
       window.scrollTo(0, 0);
     });
     score.appendChild(btn);
+  } else if (withNext && examMode && !examMode.review && store.onAllSubmitted && doneCount() === clients.length) {
+    // Reviewing the last return of the exam: the grade is one click away
+    const btn = document.createElement("button");
+    btn.className = "btn btn-primary";
+    btn.textContent = "See my grade";
+    btn.addEventListener("click", function () { store.onAllSubmitted(); });
+    score.appendChild(btn);
   }
   const x = document.createElement("button");
   x.className = "score-close";
@@ -637,12 +644,8 @@ function showScore(text, kind, withNext) {
 
 // Exam: "Return 1 submitted: 85 of 100."
 function examMessage(p) {
-  if (examMode.review) {
-    return "Return " + (current + 1) + ": " + (p.best * 5) + " of 100. " +
-      "Orange boxes were wrong; the correct answer is in red beside each one.";
-  }
-  return "Return " + (current + 1) + " submitted: " + (p.best * 5) + " of 100. " +
-    "Green outlines are right; orange ones were wrong. You can look, but not change it.";
+  return "Return " + (current + 1) + ": " + (p.best * 5) + " of 100. " +
+    "Orange boxes were wrong; the correct answer is in red beside each one.";
 }
 
 function finalMessage(p) {
@@ -711,6 +714,7 @@ function checkWork() {
   // The real exam: one submit, then view-only with outlines and the score out of 100
   if (examMode) {
     setLocked(true);
+    redAnswers(g);
     showScore(examMessage(p), perfect ? "score-good" : "score-final", true);
     showSubmitted(g);
     return;
@@ -778,18 +782,28 @@ function showSubmitted(g) {
   } else {
     list.innerHTML = "<h3>What was wrong</h3><ul>" + wrong.map(function (item) {
       return "<li><span>" + RUBRIC_NOTES[item.name] + "</span><b>&minus;" + (item.pts * 5) + "</b></li>";
-    }).join("") + "</ul><p class=\"x-sub-fine\">The boxes with an orange outline on your 1040 are the ones that were wrong.</p>";
+    }).join("") + "</ul>";
   }
   const next = nextUnfinished();
   const go = document.getElementById("x-sub-go");
+  const rev = document.getElementById("x-sub-review");
+  // Return 1: reviewing it is the filled button; Return 2 waits until they're ready.
+  // Last return: "See my grade" is the filled one, and the review stays one click away.
+  rev.textContent = "Review Return " + (i + 1);
   go.textContent = next !== null ? "Go to Return " + (next + 1) : "See my grade";
+  rev.className = "btn x-big" + (next !== null ? " btn-exam" : "");
+  go.className = "btn x-big" + (next !== null ? "" : " btn-exam");
+  rev.onclick = function () {
+    closeLayer(document.getElementById("x-submitted"));
+    window.scrollTo(0, 0);
+  };
   go.onclick = function () {
     closeLayer(document.getElementById("x-submitted"));
     if (next !== null) { current = next; showClient(); window.scrollTo(0, 0); }
     else if (store.onAllSubmitted) store.onAllSubmitted();
   };
   openLayer(document.getElementById("x-submitted"));
-  go.focus();
+  (next !== null ? rev : go).focus();
 }
 
 // The next client after this one that isn't done yet (wraps around), or null if all are done

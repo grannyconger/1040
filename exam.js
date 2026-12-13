@@ -278,19 +278,19 @@ export function startExam(user, track) {
       const raw = 0.7 * rg + 0.3 * g;
       const newGrade = retestGrade(g, rg);
       title = justFinished && which === "retest" ? "Retest complete" : "Your exam and retest";
-      html += hero(newGrade, 1);
+      html += '<div class="x-col-hero">' + hero(newGrade, 1) + '</div><div class="x-col-detail">';
       html += '<div class="x-scores">' +
         '<div class="x-in" style="--i:3">' + tile("Retest grade", fmt(rg), "returns: " + scoreAt("retest", "0") + " and " + scoreAt("retest", "1") + " · counts 70%") + "</div>" +
         '<div class="x-in" style="--i:4">' + tile("Exam grade", fmt(g), "your first try · counts 30%") + "</div></div>";
       html += '<p class="x-math x-in" style="--i:5">70% × ' + fmt(rg) + " + 30% × " + fmt(g) + " = " + fmt(raw) +
         (raw > RETEST_CAP ? ", capped at 80" : Math.ceil(raw) !== raw ? ", rounded up to " + Math.ceil(raw) : "") + ".";
       if (Math.min(RETEST_CAP, Math.ceil(raw)) < g) html += " That's lower than your exam grade, so your exam grade of " + fmt(g) + " stands.";
-      html += "</p>";
+      html += "</p></div>";
       step = 6;
     } else {
       title = justFinished ? "Exam complete" : "Your exam";
       const avg = (scoreAt("exam", "0") + scoreAt("exam", "1")) / 2;
-      html += hero(g, 1);
+      html += '<div class="x-col-hero">' + hero(g, 1) + '</div><div class="x-col-detail">';
       html += '<div class="x-scores">' +
         '<div class="x-in" style="--i:3">' + tile("Return 1", scoreAt("exam", "0"), "counts 50%") + "</div>" +
         '<div class="x-in" style="--i:4">' + tile("Return 2", scoreAt("exam", "1"), "counts 50%") + "</div></div>";
@@ -304,6 +304,7 @@ export function startExam(user, track) {
           "<li>It can't go above <b>80</b>, and it can't be lower than this grade.</li></ul></div>";
         step = 7;
       }
+      html += "</div>";
     }
     $("x-results-title").textContent = title;
     $("x-results-body").innerHTML = html;
