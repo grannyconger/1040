@@ -42,6 +42,24 @@ Every return is scored out of **20 points**. Each item is all or nothing:
 
 Sign in as bweaver@greermiddlecollege.org to open `teacher.html`: one matrix per student, with clients 1 to 10 across and their checks, every score in order, best score and status. It updates live. Yellow cells mean 3 or more checks without finishing.
 
+## Exam day
+
+**Before class:** open `exam.html` (the yellow **Exam dashboard** link in the teacher view) and the **Projector page** for the board.
+
+1. On the dashboard, switch on the class that's in the room (2B, 4B, or Test for pitcrew@). Only that class sees the yellow **BEGIN EXAM** button at the top right of the practice page. Switch it off at the end of class. Anyone mid-exam can still finish.
+2. Students read how grading works, then do **two returns**, one submit each. Each is scored out of 100 (the 20-point rubric × 5) and is worth 50%. After each submit they see that return view-only: outlines and the score, never the correct answers.
+3. After Return 2, a full-screen results screen shows both scores and the grade. Under 80, it explains the retest.
+4. **Full screen is required during the exam.** Leaving it (Esc, switching apps, reloading) locks the screen, and the dashboard shows **LOCKED**. Type **676767** on the student's screen to unlock it, then they click **Go full screen**.
+5. **Retest:** for a student under 80, click **Turn on retest** in their row. They get **BEGIN RETEST**: two new returns, the same pair for everyone. The new grade is 70% retest + 30% original, never above 80 and never lower than the original.
+
+Each student's version (1 to 24) comes from `roster.js`. Version N is the same pair in both classes.
+
+**Changing the roster or profiles:** edit `tools/make-exam-data.mjs` if needed, then run
+`node tools/make-exam-data.mjs "<roster CSV>"` and check with `node --test tests/*.test.mjs`.
+The CSV columns are Period, User email, Version number. pitcrew@ is always added as Test, version 1.
+
+**Known limit:** grading runs in the browser, and the profiles and answers are in the page's code. A student who knows the browser's developer tools could find them.
+
 ## 2026 numbers used
 
 - Standard deduction, Single: $16,100
@@ -55,6 +73,10 @@ Sign in as bweaver@greermiddlecollege.org to open `teacher.html`: one matrix per
 - `confetti.js`: the 20-of-20 celebration
 - `calc.js`: the draggable calculator
 - `teacher.html`, `teacher.js`, `teacher.css`: the teacher view
+- `exam.js`, `exam-clients.js`, `roster.js`, `exam-grade.js`: exam day on the student page
+- `exam.html`, `exam-dash.js`, `exam-dash.css`: the exam dashboard
+- `projector.html`: the exam-day board
+- `tools/make-exam-data.mjs`, `tests/`: makes and checks the exam profiles and roster
 - `firestore.rules`: who can read and write what (deploy with `firebase deploy --only firestore:rules --project tax-1040-practice`)
 - `index.html`: the page layout and the Form 1040
 - `style.css`: colors and layout
