@@ -151,7 +151,6 @@ export function startExam(user, track) {
       "<li>Each return is scored <b>out of 100</b> and is worth <b>50% of your grade</b>. " +
         "Your grade is the average of the two.</li>" +
       "<li>You get <b>one submit</b> per return. Check every box before you submit.</li>" +
-      "<li>After you submit, you'll see your score and which boxes were wrong. You can't change it.</li>" +
       "<li><b>Stay in full screen</b> the whole time.</li>" +
       "<li>If you don't reach mastery, you'll have an option to retest later.</li></ul>";
   }
