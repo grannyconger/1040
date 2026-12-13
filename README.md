@@ -47,8 +47,8 @@ Sign in as bweaver@greermiddlecollege.org to open `teacher.html`: one matrix per
 **Before class:** open `exam.html` (the yellow **Exam dashboard** link in the teacher view) and the **Projector page** for the board.
 
 1. On the dashboard, switch on the class that's in the room (2B, 4B, or Test for pitcrew@). Only that class sees the yellow **BEGIN EXAM** button at the top right of the practice page. Switch it off at the end of class. Anyone mid-exam can still finish.
-2. Students read how grading works, then do **two returns**, one submit each. Each is scored out of 100 (the 20-point rubric × 5) and is worth 50%. After each submit they see that return view-only: outlines and the score, never the correct answers.
-3. After Return 2, a full-screen results screen shows both scores and the grade. Under 80, it explains the retest.
+2. Students read how grading works, then do **two returns**, one submit each. Each is scored out of 100 (the 20-point rubric × 5) and is worth 50%. After each submit a big pop-up shows the score out of 100 and which items were wrong; the return stays view-only with outlines.
+3. After Return 2, a full-screen results screen shows both scores and the grade (rounded **up** to a whole number). Under 80, it explains the retest. Every student can then **Review my exam**: each wrong box shows the correct answer in red beside theirs.
 4. **Full screen is required during the exam.** Leaving it (Esc, switching apps, reloading) locks the screen, and the dashboard shows **LOCKED**. Type **676767** on the student's screen to unlock it, then they click **Go full screen**.
 5. **Retest:** for a student under 80, click **Turn on retest** in their row. They get **BEGIN RETEST**: two new returns, the same pair for everyone. The new grade is 70% retest + 30% original, never above 80 and never lower than the original.
 

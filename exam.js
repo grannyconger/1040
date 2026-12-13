@@ -147,22 +147,21 @@ export function startExam(user, track) {
     setTimeout(function () { modal.hidden = true; }, 180);
   }
   function examRules() {
-    return "<p>You'll fill in <b>2 tax returns</b>, one at a time. Each one has its own client and W-2.</p><ul>" +
+    return "<p class=\"x-first\">You'll fill in <b>2 tax returns</b>, one at a time. Each one has its own client and W-2.</p><ul>" +
       "<li>Each return is scored <b>out of 100</b> and is worth <b>50% of your grade</b>. " +
         "Your grade is the average of the two.</li>" +
-      "<li>Scoring uses the same rubric as practice: 20 points, times 5.</li>" +
       "<li>You get <b>one submit</b> per return. Check every box before you submit.</li>" +
       "<li>After you submit, you'll see your score and which boxes were wrong. You can't change it.</li>" +
-      "<li><b>Stay in full screen</b> the whole time. If you leave full screen, your screen locks and only your teacher can unlock it.</li>" +
-      "<li>If your grade is under 80, you'll get a retest later.</li></ul>";
+      "<li><b>Stay in full screen</b> the whole time.</li>" +
+      "<li>If you don't reach mastery, you'll have an option to retest later.</li></ul>";
   }
   function retestRules() {
-    return "<p>Your retest is <b>2 new tax returns</b>, the same format as the exam.</p><ul>" +
+    return "<p class=\"x-first\">Your retest is <b>2 new tax returns</b>, the same format as the exam.</p><ul>" +
       "<li>Each return is scored <b>out of 100</b>; your retest grade is the average of the two.</li>" +
       "<li>Your new grade is <b>70% of your retest grade plus 30% of your exam grade</b> (" + fmt(gradeOf("exam")) +
         "). It can't go above 80, and it can't lower your grade.</li>" +
       "<li>You get <b>one submit</b> per return.</li>" +
-      "<li><b>Stay in full screen</b> the whole time. If you leave full screen, your screen locks and only your teacher can unlock it.</li></ul>";
+      "<li><b>Stay in full screen</b> the whole time.</li></ul>";
   }
   $("x-rules-cancel").addEventListener("click", closeRules);
   $("x-rules").addEventListener("keydown", function (e) { if (e.key === "Escape") closeRules(); });
@@ -205,6 +204,7 @@ export function startExam(user, track) {
     return {
       progress: progress, isTeacher: false, tourSeen: true,
       markTourSeen: function () {}, clearEntries: function () {},
+      onAllSubmitted: function () { showResults(true, which); },
       saveEntries: function (i, entries) {
         if (sub(which, String(i))) return Promise.resolve();
         return track(updateDoc(ref, {
@@ -225,7 +225,6 @@ export function startExam(user, track) {
     active = null;          // leaving full screen from here on is fine
     finishedNow = true;
     refreshButton();
-    setTimeout(function () { showResults(true, which); }, 900);   // a moment to see Return 2's marks
   }
 
   // ---------- Results ----------
@@ -251,8 +250,9 @@ export function startExam(user, track) {
         tile("Retest grade", fmt(rg), "average of the two") +
         tile("Exam grade", fmt(g), "your first try") +
         tile("New grade", fmt(newGrade), "", true) + "</div>";
+      const raw = 0.7 * rg + 0.3 * g;
       html += '<p class="x-math">70% of your retest grade (' + fmt(rg) + ") + 30% of your exam grade (" + fmt(g) + ") = " +
-        fmt(0.7 * rg + 0.3 * g) + (0.7 * rg + 0.3 * g > RETEST_CAP ? ", capped at 80" : "") + ".";
+        fmt(raw) + (raw > RETEST_CAP ? ", capped at 80" : Math.ceil(raw) !== raw ? ", rounded up to " + Math.ceil(raw) : "") + ".";
       if (blended < g) html += " That's lower than your exam grade, so your exam grade of " + fmt(g) + " stands.";
       html += "</p>";
     } else {
@@ -262,8 +262,9 @@ export function startExam(user, track) {
         tile("Return 1", scoreAt("exam", "0"), "out of 100 · 50% of your grade") +
         tile("Return 2", scoreAt("exam", "1"), "out of 100 · 50% of your grade") +
         tile("Final grade", fmt(g), "", true) + "</div>";
+      const avg = (scoreAt("exam", "0") + scoreAt("exam", "1")) / 2;
       html += '<p class="x-math">Each return counts for half: (' + scoreAt("exam", "0") + " + " + scoreAt("exam", "1") +
-        ") ÷ 2 = " + fmt(g) + ".</p>";
+        ") ÷ 2 = " + fmt(avg) + (avg !== g ? ", rounded up to " + g : "") + ".</p>";
       if (g >= PASSING) {
         html += '<p class="x-pass">Nice work. You scored 80 or higher, so you\'re done.</p>';
       } else {
@@ -272,15 +273,25 @@ export function startExam(user, track) {
           "<ul><li>The retest is 2 new tax returns in the same format: one submit each, scored out of 100.</li>" +
           "<li>Your new grade will be <b>70% of your retest grade plus 30% of this grade</b>.</li>" +
           "<li>Your new grade can't go above <b>80</b>, and it can't be lower than this grade.</li></ul>" +
-          "<p>Until then, look back at the orange boxes on your returns to see what to fix.</p></div>";
+          "<p>Until then, click <b>Review my exam</b> to see your answers next to the correct ones.</p></div>";
       }
     }
     $("x-results-kicker").textContent = kicker;
     $("x-results-title").textContent = title;
     $("x-results-body").innerHTML = html;
+    $("x-review-retest").hidden = !hasRetest;
     $("x-results").hidden = false;
     $("x-results-close").focus();
   }
+
+  // Review: the submitted returns, view-only, with the correct answer beside each wrong box
+  function review(which) {
+    $("x-results").hidden = true;
+    finishedNow = false;
+    window.enterExamMode(pairFor(which), makeStore(which), which === "exam" ? "Exam review" : "Retest review", true);
+  }
+  $("x-review-exam").addEventListener("click", function () { review("exam"); });
+  $("x-review-retest").addEventListener("click", function () { review("retest"); });
 
   $("x-results-close").addEventListener("click", function () {
     $("x-results").hidden = true;

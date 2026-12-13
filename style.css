@@ -610,9 +610,15 @@ body.real-exam #teacher-link, body.real-exam #btn-signout, body.real-exam #btn-e
 body.real-exam .topbar { border-bottom: 6px solid #FFD60A; }
 #btn-check.armed { background: #8A4B00 !important; border-color: #8A4B00 !important; }
 
-.x-rules-card { width: min(600px, calc(100vw - 40px)); border-top-color: #FFD60A; }
-.x-rules-card ul { padding-left: 22px; }
-.x-rules-card li { margin: 4px 0; }
+/* "Before you begin": 150% of the regular pop-up, text included */
+.x-rules-card { width: min(1100px, calc(100vw - 40px)); padding: 36px 40px; border-top: 12px solid #FFD60A; }
+.x-rules-card h2 { font-size: 36px; margin-bottom: 12px; }
+.x-rules-card p, .x-rules-card li { font-size: 24px; line-height: 1.5; }
+.x-rules-card .x-first { white-space: nowrap; margin: 0 0 8px; }
+.x-rules-card ul { margin: 12px 0 30px; padding-left: 32px; }
+.x-rules-card li { margin: 6px 0; }
+.x-rules-card .btn.x-big { font-size: 25px; padding: 14px 36px; }
+.x-rules-card .btn-text { font-size: 21px; }
 .x-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .btn.x-big { font-size: 17px; padding: 10px 24px; }
 
@@ -659,3 +665,35 @@ body.real-exam .topbar { border-bottom: 6px solid #FFD60A; }
   border: 2px solid #9AA3B2; border-radius: 6px;
 }
 .x-lock-msg { min-height: 1.5em; margin: 0 !important; color: #8A4B00; font-weight: 800; }
+
+/* Digital assets: Yes and No always on one line */
+.radio-pair { display: inline-block; white-space: nowrap; }
+
+.x-center { justify-content: center; margin-top: 4px; }
+
+/* After each submit: the score, big */
+.x-sub-card { justify-content: center; }
+.x-sub-big { margin: 8px 0 24px; line-height: 1; }
+.x-sub-big b {
+  display: block; font-family: "Archivo", Arial, sans-serif; font-weight: 900;
+  font-size: 160px; font-variant-numeric: tabular-nums; color: var(--exam);
+}
+.x-sub-big span { display: block; margin-top: 6px; font-size: 24px; font-weight: 800; color: #555B66; }
+.x-sub-notes { width: min(720px, 100%); margin: 0 0 28px; text-align: left; }
+.x-sub-notes h3 { margin: 0 0 10px; font-size: 22px; }
+.x-sub-notes ul { list-style: none; margin: 0; padding: 0; border-top: 2px solid #E1E4EA; }
+.x-sub-notes li {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 10px 4px; font-size: 19px; border-bottom: 2px solid #E1E4EA;
+}
+.x-sub-notes li b { color: #8A4B00; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.x-sub-fine { margin: 12px 0 0; font-size: 16px; color: #555B66; }
+.x-sub-perfect { margin: 0; text-align: center; font-size: 24px; font-weight: 800; color: var(--ok); }
+
+/* The calculator button: yellow, like BEGIN EXAM */
+.calc-fab { background: #FFD60A; color: #111; border: 3px solid #111; }
+.calc-fab[aria-expanded="true"] { background: #111; color: #FFD60A; }
+@media (hover: hover) and (pointer: fine) {
+  .calc-fab:hover { background: #FFE14D; }
+  .calc-fab[aria-expanded="true"]:hover { background: #333; }
+}

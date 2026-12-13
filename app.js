@@ -431,7 +431,8 @@ function showClient() {
     ? examMode.label + ": one submit, scored out of 100. After you submit, wrong boxes get an orange outline."
     : "Exam format: 2 submits, your best score counts, and wrong boxes get an outline but no hint.";
   document.getElementById("client-story").textContent = c.story;
-  document.getElementById("exam-note").hidden = !exam;
+  document.getElementById("exam-note").hidden = !exam || !!examMode;
+  document.getElementById("btn-exam-exit").hidden = !(examMode && examMode.review);
   drawW2(c);
   drawLines(PAGE1_LINES, "page1-lines", c);
   drawLines(PAGE2_LINES, "page2-lines", c);
@@ -445,7 +446,9 @@ function showClient() {
 
   // A finished exam client shows its final marks and score again
   if (isLocked(current)) {
-    showMarks(grade(), false);
+    const g = grade();
+    showMarks(g, false);
+    if (examMode && examMode.review) redAnswers(g);
     showScore(examMode ? examMessage(progressFor(current)) : finalMessage(progressFor(current)), "score-final", true);
   } else if (exam && !examMode && !(progressFor(current).attempts) && !tourRunning()) {
     showExamIntro();
@@ -704,6 +707,7 @@ function checkWork() {
   if (examMode) {
     setLocked(true);
     showScore(examMessage(p), perfect ? "score-good" : "score-final", true);
+    showSubmitted(g);
     return;
   }
 
@@ -718,6 +722,50 @@ function checkWork() {
   setLocked(true);
   showScore(finalMessage(p) + (allDone ? " That's all 10 clients." : ""), perfect ? "score-good" : "score-final", true);
   if (perfect) celebrate();
+}
+
+// ---------- The real exam: the big "Return N: X of 100" pop-up after each submit ----------
+// Lists the rubric items that were wrong, with the points each cost (out of 100).
+const RUBRIC_NOTES = {
+  "Name": "Name: first name with middle initial, and last name",
+  "Social security number": "Social security number",
+  "Street and apt. no.": "Street address and apartment number",
+  "City, state, ZIP": "City, state and ZIP code",
+  "Filing status": "Filing status",
+  "Digital assets": "Digital assets question",
+  "Dependent box": "\"Someone can claim you as a dependent\" box",
+  "Line 1a": "Line 1a: wages from W-2 Box 1",
+  "Line 12": "Line 12: standard deduction",
+  "Line 15": "Line 15: taxable income",
+  "Line 25a": "Line 25a: federal income tax withheld (W-2 Box 2)",
+  "Refund or amount you owe": "Line 34 or 37: refund or amount you owe"
+};
+
+function showSubmitted(g) {
+  const i = current;
+  const wrong = RUBRIC.filter(function (item) {
+    return !item.boxes.every(function (k) { return g.box[k].ok; });
+  });
+  document.getElementById("x-sub-kicker").textContent = examMode.label + " · Return " + (i + 1) + " submitted";
+  document.getElementById("x-sub-score").textContent = g.points * 5;
+  const list = document.getElementById("x-sub-notes");
+  if (wrong.length === 0) {
+    list.innerHTML = '<p class="x-sub-perfect">Every box is right.</p>';
+  } else {
+    list.innerHTML = "<h3>What was wrong</h3><ul>" + wrong.map(function (item) {
+      return "<li><span>" + RUBRIC_NOTES[item.name] + "</span><b>&minus;" + (item.pts * 5) + "</b></li>";
+    }).join("") + "</ul><p class=\"x-sub-fine\">The boxes with an orange outline on your 1040 are the ones that were wrong.</p>";
+  }
+  const next = nextUnfinished();
+  const go = document.getElementById("x-sub-go");
+  go.textContent = next !== null ? "Go to Return " + (next + 1) : "See my grade";
+  go.onclick = function () {
+    document.getElementById("x-submitted").hidden = true;
+    if (next !== null) { current = next; showClient(); window.scrollTo(0, 0); }
+    else if (store.onAllSubmitted) store.onAllSubmitted();
+  };
+  document.getElementById("x-submitted").hidden = false;
+  go.focus();
 }
 
 // The next client after this one that isn't done yet (wraps around), or null if all are done
@@ -757,32 +805,38 @@ function hintFor(lineNum, got, c) {
 function showAnswers() {
   if (!store.isTeacher) return;
   clearMarks();
+  redAnswers(null);
+}
+
+// Put the correct answers in red. With a grade (exam review), only beside the wrong boxes,
+// labeled "Correct:", so the student sees their answer and the right one side by side.
+function redAnswers(g) {
   const c = clients[current];
   const ans = answersFor(c);
 
-  // Put a red answer next to an element
-  function redAfter(el, text) {
+  function redAfter(key, el, text) {
+    if (g && g.box[key] && g.box[key].ok) return;
     const s = document.createElement("span");
     s.className = "answer";
-    s.textContent = text;
+    s.textContent = (g ? "Correct: " : "") + text;
     el.parentElement.appendChild(s);
   }
 
-  redAfter(document.getElementById("h-first"), c.first);
-  redAfter(document.getElementById("h-last"), c.last);
-  redAfter(document.getElementById("h-ssn"), c.ssn);
-  redAfter(document.getElementById("h-address"), c.address);
-  redAfter(document.getElementById("h-apt"), c.apt || "(blank)");
-  redAfter(document.getElementById("h-city"), c.city);
-  redAfter(document.getElementById("h-state"), c.state);
-  redAfter(document.getElementById("h-zip"), c.zip);
-  redAfter(document.querySelector("#h-status label:last-of-type"), "Single");
-  redAfter(document.querySelector("#h-digital label:last-of-type"), "No");
-  redAfter(document.getElementById("dep-you"), c.dependent ? "Check this box" : "Leave unchecked");
+  redAfter("first", document.getElementById("h-first"), c.first);
+  redAfter("last", document.getElementById("h-last"), c.last);
+  redAfter("ssn", document.getElementById("h-ssn"), c.ssn);
+  redAfter("address", document.getElementById("h-address"), c.address);
+  redAfter("apt", document.getElementById("h-apt"), c.apt || "(blank)");
+  redAfter("city", document.getElementById("h-city"), c.city);
+  redAfter("state", document.getElementById("h-state"), c.state);
+  redAfter("zip", document.getElementById("h-zip"), c.zip);
+  redAfter("status", document.querySelector("#h-status label:last-of-type"), "Single");
+  redAfter("digital", document.querySelector("#h-digital label:last-of-type"), "No");
+  redAfter("dep", document.getElementById("dep-you"), c.dependent ? "Check this box" : "Leave unchecked");
 
   Object.keys(ans).forEach(function (lineNum) {
     const inp = document.querySelector(`input[data-line="${lineNum}"]`);
-    redAfter(inp, ans[lineNum] === null ? "(blank)" : dollars(ans[lineNum]));
+    redAfter(lineNum, inp, ans[lineNum] === null ? "(blank)" : dollars(ans[lineNum]));
   });
 }
 
@@ -809,6 +863,7 @@ function closeExamIntro() {
 document.getElementById("btn-check").addEventListener("click", checkWork);
 document.getElementById("btn-answers").addEventListener("click", showAnswers);
 document.getElementById("btn-clear").addEventListener("click", startOver);
+document.getElementById("btn-exam-exit").addEventListener("click", function () { leaveExamMode(); });
 document.getElementById("btn-tour").addEventListener("click", function () { startTour(); });
 document.getElementById("exam-intro-go").addEventListener("click", closeExamIntro);
 document.getElementById("exam-intro").addEventListener("keydown", function (e) {
@@ -876,13 +931,14 @@ function startPractice(s) {
 // ---------- The real exam (exam.js calls these) ----------
 // pair: the student's 2 returns. examStore: the same shape as the practice store,
 // saving to exams/{uid} instead. label: "Exam" or "Retest".
-function enterExamMode(pair, examStore, label) {
+function enterExamMode(pair, examStore, label, review) {
   flushSave();
   if (!examMode) { practiceStore = store; practiceCurrent = current; }
-  examMode = { label: label };
+  examMode = { label: label, review: !!review };
   clients = pair;
   store = examStore;
   current = isDone(0) && !isDone(1) ? 1 : 0;
+  document.getElementById("x-submitted").hidden = true;
   closeExamIntro();
   showClient();
   updateFullScreenGate();
@@ -894,6 +950,7 @@ function leaveExamMode() {
   flushSave();
   if (submitArmed) disarmSubmit();
   examMode = null;
+  document.getElementById("x-submitted").hidden = true;
   clients = CLIENTS;
   store = practiceStore;
   current = practiceCurrent;

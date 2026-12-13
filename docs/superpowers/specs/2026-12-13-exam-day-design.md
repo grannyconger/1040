@@ -138,3 +138,11 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 - The wording of messages, within the content above.
 - Profile names, employers, stories and addresses: made up, local Upstate SC towns as in practice.
 - Deploying `firestore.rules` with the Firebase CLI. Pushing to GitHub publishes the site, so confirm with the teacher first.
+
+## Changes after the first test (2026-12-13)
+
+- After each submit, a big pop-up shows the score out of 100 and lists the rubric items that were wrong, with the points each cost.
+- Grades (exam and retest) are rounded **up** to a whole number.
+- After both returns, every student (under 80 or not) can review their returns with the correct answer beside each wrong box. This replaces "correct answers are not shown"; the teacher accepted that 2B students who finish can see the answers for the version their 4B counterpart gets later.
+- "Before you begin" pop-up: 150% size; the first line doesn't wrap; the rubric line and the lock warning are removed; the last item reads "If you don't reach mastery, you'll have an option to retest later."
+- The exam note on the return pages is removed. The digital-assets Yes and No stay on one line. The calculator button is yellow like BEGIN EXAM.
