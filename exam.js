@@ -328,7 +328,9 @@ export function startExam(user, track) {
     (view === "code" ? $("x-lock-input") : $("x-lock-fs")).focus();
   }
 
+  let fsChangedAt = 0;   // macOS animates into full screen and can report a brief "switched away"
   document.addEventListener("fullscreenchange", function () {
+    fsChangedAt = Date.now();
     if (document.fullscreenElement) {
       if (!$("x-lock-go").hidden) $("x-lock").hidden = true;
       return;
@@ -339,6 +341,7 @@ export function startExam(user, track) {
   // Switching to another app, desktop, tab or window during the exam also locks it:
   // on a Mac, Cmd+Tab and swiping leave the page in full screen without the browser saying so.
   function lockIfWorking() {
+    if (Date.now() - fsChangedAt < 1500) return;
     if (active && fullScreenWorks() && $("x-lock").hidden) lock("code");
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden) lockIfWorking(); });
