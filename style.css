@@ -747,3 +747,4 @@ body.real-exam .topbar { border-bottom: 6px solid #FFD60A; }
 .x-score b { font-size: 40px; }
 .x-math { color: #3A3F4A; }
 .x-retest { margin-bottom: 28px; }
+.x-review-note { max-width: 60ch; margin: 0 0 18px; font-size: 17px; font-weight: 700; color: #3A3F4A; }

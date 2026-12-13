@@ -23,6 +23,13 @@ import { scoreOf, finalOf, retestGrade, fmt, RETEST_CAP } from "./exam-grade.js"
 const UNLOCK_CODE = "676767";   // the teacher types this to unlock a student who left full screen
 const PASSING = 80;             // under this, the student gets a retest
 
+// Students can review their answers next to the correct ones only during their own class's exam
+// period (Eastern time), so one class can't pass answers to the other. "Test" (pitcrew@) can any time.
+const REVIEW_WINDOWS = {
+  "2B": { from: "2026-12-15T08:00:00-05:00", to: "2026-12-15T10:00:00-05:00", label: "Tuesday, Dec 15, 8:00–10:00 AM" },
+  "4B": { from: "2026-12-17T10:30:00-05:00", to: "2026-12-17T12:30:00-05:00", label: "Thursday, Dec 17, 10:30 AM–12:30 PM" }
+};
+
 const $ = (id) => document.getElementById(id);
 const fullScreenWorks = () => !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
 
@@ -41,6 +48,22 @@ export function startExam(user, track) {
   let active = null;            // "exam" or "retest" while working on it
   let waiting = null;           // "exam" or "retest": go back in after unlocking
   let finishedNow = false;      // true once the second return of this sitting is in
+
+  // ---------- Review window ----------
+  function reviewOpen() {
+    if (!seat) return false;
+    if (seat.period === "Test") return true;
+    const w = REVIEW_WINDOWS[seat.period];
+    const now = Date.now();
+    return !!w && now >= Date.parse(w.from) && now < Date.parse(w.to);
+  }
+  function reviewNote() {
+    const w = seat && REVIEW_WINDOWS[seat.period];
+    if (!w) return "Reviewing your answers isn't open right now.";
+    return Date.now() < Date.parse(w.from)
+      ? "You can review your answers next to the correct ones during class: " + w.label + "."
+      : "Reviewing your answers was open during your exam period (" + w.label + ").";
+  }
 
   // ---------- Reading the record ----------
   const part = (which) => rec[which] || {};
@@ -285,15 +308,21 @@ export function startExam(user, track) {
     $("x-results-title").textContent = title;
     $("x-results-body").innerHTML = html;
     $("x-results-actions").style.setProperty("--i", step);
-    // One filled button: review the latest attempt. The other review stays a quiet outline.
-    $("x-review-retest").hidden = !hasRetest;
+    // One filled button: review the latest attempt, or, outside the review window, Back to practice
+    const canReview = reviewOpen();
+    $("x-review-note").hidden = canReview;
+    $("x-review-note").textContent = canReview ? "" : reviewNote();
+    $("x-review-retest").hidden = !canReview || !hasRetest;
+    $("x-review-exam").hidden = !canReview;
     $("x-review-exam").className = "btn x-big" + (hasRetest ? "" : " btn-exam");
+    $("x-results-close").className = "btn x-big" + (canReview ? "" : " btn-exam");
     window.openLayer($("x-results"));
-    (hasRetest ? $("x-review-retest") : $("x-review-exam")).focus();
+    (!canReview ? $("x-results-close") : hasRetest ? $("x-review-retest") : $("x-review-exam")).focus();
   }
 
   // Review: the submitted returns, view-only, with the correct answer beside each wrong box
   function review(which) {
+    if (!reviewOpen()) { showResults(false); return; }
     finishedNow = false;
     window.closeLayer($("x-results"));
     window.enterExamMode(pairFor(which), makeStore(which), which === "exam" ? "Exam review" : "Retest review", true);
@@ -309,6 +338,12 @@ export function startExam(user, track) {
     }
     refreshButton();
   });
+
+  // When the review window closes, anyone still reviewing goes back to practice
+  setInterval(function () {
+    const reviewing = document.body.classList.contains("real-exam") && !active && !finishedNow;
+    if (reviewing && !reviewOpen()) window.leaveExamMode();
+  }, 30000);
 
   // ---------- Full screen and the lock ----------
   function goFullScreen() {
