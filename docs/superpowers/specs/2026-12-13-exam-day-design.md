@@ -8,15 +8,16 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 
 ## Goals
 
-- The teacher switches the exam on from the teacher view. Students then see a high-contrast **BEGIN EXAM** button at the top right of the main page.
+- The teacher switches the exam on **per class (period)** from the teacher view, so opening it for 2B never opens it for 4B. Students in an open class then see a high-contrast **BEGIN EXAM** button at the top right of the main page.
 - Before starting, a rules pop-up explains the grading: each return is scored out of 100 and is worth 50% of the grade.
 - Each student completes two 1040s, as unique profiles assigned by roster version. There is **one submit per return**, graded like exam clients 6 to 10: all-or-nothing rubric items and no hints.
+- After each submit, the student sees that return view-only: green and orange outlines and its score out of 100.
 - After the second submit, a nearly full-screen results screen shows both scores and the final grade. If the final grade is under 80, it also shows retest instructions.
 - The teacher allows a retest **per student**. The retest is two new returns, and the **same 2 profiles are used for everyone**.
-  Retest grade = 70% × retest score + 30% × original final grade, capped at 80.
+  Retest grade = 70% × retest score + 30% × original final grade, capped at 80. **The retest never lowers a grade**: the student keeps the higher of the original grade and the retest grade.
 - During the exam (and the retest), students must stay in full screen. If they leave it, the screen is covered and stays covered until the teacher types **676767**. After that the student clicks "Go full screen".
 - An exam dashboard for the teacher shows who has finished each of their two returns, with scores, grades and the retest switch.
-- A projector page (open in a new tab) shows the sign-in screen's background design with no sign-in button.
+- A projector page (open in a new tab) shows the sign-in screen's background design. Its only words: students must NOT leave full screen mode, and when they're done they close their device and read or draw.
 
 ## Non-goals
 
@@ -46,7 +47,9 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 - In each pair, one return is a dependent and one isn't, and which one comes first is randomized. **Nobody has digital assets.** Everyone files Single (as in practice).
 - Difficulty: similar to the hardest practice clients (8 to 10). Each pair is balanced against every other pair.
 - One submit per return. Score out of 100. Final grade = average of the two.
-- Retest: switched on per student by the teacher. Two shared profiles. Grade = min(80, 0.7 × retest final + 0.3 × original final).
+- Retest: switched on per student by the teacher. Two shared profiles. Grade = max(original, min(80, 0.7 × retest final + 0.3 × original final)). It never lowers a grade.
+- The exam switch is per class: 2B, 4B and Test each have their own switch.
+- After each submit, the student sees their marks view-only, with the score out of 100.
 - The full-screen password lock applies only to the exam and the retest. Practice keeps its free "Go full screen" cover.
 - Approach A.
 
@@ -71,7 +74,7 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 
 ### Data (Firestore)
 
-- `settings/exam`: `{ open: bool }`. Any school account can read it; only the teacher can write it. The student page listens to it live.
+- `settings/exam`: `{ open: { "2B": bool, "4B": bool, "Test": bool } }`. Any school account can read it; only the teacher can write it. A student's class comes from the roster. The student page listens to it live.
 - `retests/{email}`: `{ allowed: bool }`. Only the teacher writes it; the student can read their own.
 - `exams/{uid}`: the student's own record:
   `{ email, period, version, started, locked, exam: { r1, r2 }, retest: { r1, r2 } }`.
@@ -84,18 +87,21 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 
 ### Student flow
 
-1. With `settings/exam.open` true, the student sees **BEGIN EXAM** at the top right: high contrast and clearly the most prominent thing in the bar. If the exam has started but isn't finished, it reads **CONTINUE EXAM**. If it's finished, it reads **SEE EXAM RESULTS**. With the switch off, the button is hidden. A student already in the middle of the exam can still finish, but nobody new can start.
+1. With their class open in `settings/exam`, the student sees **BEGIN EXAM** at the top right: high contrast and clearly the most prominent thing in the bar. If the exam has started but isn't finished, it reads **CONTINUE EXAM**. If it's finished, it reads **SEE EXAM RESULTS**. With the switch off, the button is hidden. A student already in the middle of the exam can still finish, but nobody new can start.
 2. **Rules pop-up**: two returns, one submit each, each scored out of 100 and worth 50% of the grade, full screen required, and leaving full screen locks the screen until the teacher unlocks it. One "Start the exam" button. Clicking it goes full screen and enters exam mode.
 3. **Exam mode**:
    - The client buttons are replaced by "Return 1" and "Return 2", and Return 2 opens only after Return 1 is submitted.
    - The story card, W-2 and 1040 work as in practice, with autosave into `exams/{uid}`. There's no Start over and no Show answers.
    - The calculator stays.
-4. **Submit** takes two clicks: "Submit Return 1" turns into "Submit? You can't change it after. Click again." After Return 1, the student sees a short "Return 1 submitted" note and Return 2 opens. Scores stay hidden until the end.
+4. **Submit** takes two clicks: "Submit Return 1" turns into "Submit? You can't change it after. Click again."
+   - After each submit, that return locks view-only. It shows green and orange outlines like exam clients 6 to 10 and a score bar reading "Return 1: X of 100", and a button opens Return 2.
+   - The student can click back to a submitted return at any time to look at it.
+   - Correct answers are **not** shown, only which boxes are wrong. Version N is shared by 2B and 4B, so showing answers to the first period would leak them to the second.
 5. **Results screen** (after Return 2, nearly full screen):
    - Return 1: X/100, Return 2: Y/100, and the final grade (X+Y)/2, with the 50/50 split spelled out.
    - Under 80: retest instructions. "Your teacher will turn on a retest for you. It's two new returns, the same format. Your retest grade will be 70% of your retest score plus 30% of this grade, and can't go above 80."
    - The screen can be closed, which goes back to practice.
-6. **Retest**: when `retests/{email}.allowed` is true and the exam is finished, the button reads **BEGIN RETEST**. The flow is the same, with the shared retest pair. The results screen shows both retest scores, the retest average, the original grade, and the new grade with the formula and the 80 cap.
+6. **Retest**: when `retests/{email}.allowed` is true and the exam is finished, the button reads **BEGIN RETEST**. The flow is the same, with the shared retest pair. The results screen shows both retest scores, the retest average, the original grade, and the new grade with the formula and the 80 cap. If the formula comes out below the original grade, the screen says the original grade stands.
 
 ### Full-screen lock (exam and retest only)
 
@@ -107,21 +113,22 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 
 ### Teacher exam dashboard (`exam.html`, linked from the teacher view)
 
-- A top switch turns the exam on or off (`settings/exam.open`) and says clearly which state it's in.
+- At the top, one switch per class (2B, 4B, Test) turns that class's exam on or off and says clearly which state it's in.
 - Groups: 2B, 4B, Test. Every rostered student is listed, including those who haven't signed in.
 - Columns: name/email, version, Return 1 (not started / in progress / submitted with score), Return 2 (same), final grade, a "locked out of full screen" flag, a retest switch (enabled only once the exam is finished), retest Return 1 and 2, and the retest grade.
 - Updates live.
 
 ### Projector page (`projector.html`)
 
-- The sign-in screen's background: the ruled 1040 sheet and the stub with the title.
-- No button, no fine print, no sign-in code.
+- The sign-in screen's background design: the ruled 1040 sheet and the stub.
+- The stub's only text: "Do NOT leave full screen mode." and "When you're done, close your device and read or draw."
+- Nothing else: no title, no button, no fine print, no sign-in code.
 
 ### Grading math
 
 - Return score = rubric points × 5. The 20-point rubric is unchanged.
 - Final = (r1 + r2) / 2.
-- Retest grade = min(80, 0.7 × retest final + 0.3 × original final).
+- Retest grade = max(original, min(80, 0.7 × retest final + 0.3 × original final)).
 - Shown to one decimal place, with .5 rounded up.
 
 ## Left to the builder
