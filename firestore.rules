@@ -4,6 +4,8 @@ rules_version = '2';
 // - Only verified @greermiddlecollege.org Google accounts get in.
 // - Each student reads and writes only their own document: users/{their uid}.
 // - The teacher can read every student's document (never write them).
+// - Exam day: settings/exam and retests/{email} are the teacher's switches;
+//   exams/{uid} is each student's exam, and a submitted return can't be changed.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -24,6 +26,56 @@ service cloud.firestore {
         && request.auth.uid == uid
         && request.resource.data.email == request.auth.token.email.lower()
         && request.resource.data.keys().hasOnly(['name', 'email', 'lastActive', 'lastClient', 'progress', 'tourSeen']);
+
+      allow delete: if false;
+    }
+
+    // ---------- Exam day ----------
+
+    // settings/exam: { open: { "2B": bool, "4B": bool, "Test": bool } }. The teacher flips the switches.
+    match /settings/{id} {
+      allow read: if fromSchool();
+      allow write: if isTeacher();
+    }
+
+    // retests/{email}: { allowed: bool }. The teacher turns a retest on for one student.
+    match /retests/{email} {
+      allow read: if isTeacher() || (fromSchool() && request.auth.token.email.lower() == email);
+      allow write: if isTeacher();
+    }
+
+    // exams/{uid}: one student's exam. Each return is { entries, submitted, points, score, at }
+    // under exam.0, exam.1, retest.0 and retest.1. Once a return is submitted it can never change.
+    match /exams/{uid} {
+      function part(data, name, k) {
+        return data.get(name, {}).get(k, {});
+      }
+      function stays(name, k) {
+        return !(part(resource.data, name, k).get('submitted', false) == true)
+          || part(request.resource.data, name, k) == part(resource.data, name, k);
+      }
+      function retestAllowed() {
+        return exists(/databases/$(database)/documents/retests/$(request.auth.token.email.lower()))
+          && get(/databases/$(database)/documents/retests/$(request.auth.token.email.lower())).data.allowed == true;
+      }
+      function retestUnchanged() {
+        return request.resource.data.get('retest', {}) == (resource == null ? {} : resource.data.get('retest', {}));
+      }
+      function goodShape() {
+        return request.resource.data.email == request.auth.token.email.lower()
+          && request.resource.data.keys().hasOnly(['email', 'period', 'version', 'locked', 'lastActive', 'exam', 'retest']);
+      }
+
+      allow read: if isTeacher() || (fromSchool() && request.auth.uid == uid);
+
+      allow create: if fromSchool() && request.auth.uid == uid && goodShape()
+        && (retestUnchanged() || retestAllowed());
+
+      allow update: if fromSchool() && request.auth.uid == uid && goodShape()
+        && request.resource.data.email == resource.data.email
+        && stays('exam', '0') && stays('exam', '1')
+        && stays('retest', '0') && stays('retest', '1')
+        && (retestUnchanged() || retestAllowed());
 
       allow delete: if false;
     }
