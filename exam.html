@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exam dashboard · Tax Return Practice 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="teacher.css">
+  <link rel="stylesheet" href="exam-dash.css">
+</head>
+<body>
+
+  <header class="t-bar">
+    <h1>Exam dashboard</h1>
+    <p id="d-summary" class="t-summary" role="status">Checking sign-in…</p>
+    <a class="t-link" href="projector.html" target="_blank" rel="noopener">Projector page</a>
+    <a class="t-link" href="teacher.html">Practice view</a>
+    <a class="t-link" href="./">Open practice</a>
+  </header>
+
+  <!-- One switch per class: BEGIN EXAM shows for that class only while it's open -->
+  <section id="d-switches" class="d-switches" aria-label="Open the exam by class" hidden></section>
+
+  <div class="t-key" id="d-key" hidden>
+    <span><i class="k k-done"></i> Submitted (score out of 100)</span>
+    <span><i class="k k-work"></i> Working</span>
+    <span><i class="k k-none"></i> Not started</span>
+    <span><b class="d-lock-badge">LOCKED</b> Left full screen; unlock with the teacher code</span>
+    <span>Grade under 80: turn on that student's retest.</span>
+  </div>
+
+  <main id="d-classes" class="d-classes"></main>
+
+  <section id="d-locked" class="t-locked" hidden>
+    <h2>This page is for the teacher.</h2>
+    <p id="d-locked-msg">Sign in with the teacher's school account to see the exam.</p>
+    <button id="d-signin" class="t-button">Sign in with Google</button>
+  </section>
+
+  <script src="roster.js"></script>
+  <script type="module" src="exam-dash.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+/* exam-dash.css: the exam dashboard. Same high-contrast look as the teacher view. */
+
+.d-switches {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  padding: 16px 28px; border-bottom: 2px solid var(--black);
+}
+.d-switch {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 16px 10px 14px; min-width: 250px;
+  font: inherit; font-size: 18px; font-weight: 800; text-align: left; cursor: pointer;
+  color: var(--black); background: var(--white); border: 3px solid var(--black);
+}
+.d-switch .track {
+  position: relative; flex: none; width: 52px; height: 28px;
+  border: 3px solid var(--black); background: var(--white);
+}
+.d-switch .track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+  background: var(--black); transition: transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.d-switch[aria-checked="true"] { background: #FFD60A; }
+.d-switch[aria-checked="true"] .track { background: var(--black); }
+.d-switch[aria-checked="true"] .track::after { background: #FFD60A; transform: translateX(24px); }
+.d-switch small { display: block; font-size: 13px; font-weight: 600; }
+.d-switch:disabled { opacity: 0.5; cursor: default; }
+
+.d-classes { padding: 8px 28px 60px; }
+.d-class { margin-top: 24px; }
+.d-class h2 {
+  display: flex; align-items: baseline; gap: 16px; margin: 0 0 8px;
+  font-size: 26px; font-weight: 900; font-stretch: 75%;
+}
+.d-class h2 span { font-size: 16px; font-weight: 600; font-stretch: 100%; }
+
+.d-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.d-table th, .d-table td { border: 2px solid var(--black); padding: 6px 10px; text-align: left; }
+.d-table thead th { background: var(--black); color: var(--white); font-weight: 800; white-space: nowrap; }
+.d-table td.num { text-align: right; font-weight: 800; }
+.d-table .who b { display: block; }
+.d-table .who small { color: var(--gray); }
+.d-table td.c-done { background: var(--black); color: var(--white); text-align: center; font-weight: 900; font-size: 17px; }
+.d-table td.c-work { background: radial-gradient(var(--black) 1.2px, transparent 1.6px) 0 0 / 6px 6px, var(--white); text-align: center; }
+.d-table td.c-work span { background: var(--white); padding: 0 4px; font-weight: 700; }
+.d-table td.c-none { color: var(--gray); text-align: center; }
+.d-table td.low { background: var(--yellow); }
+.d-table .split { border-left-width: 5px; }
+.d-lock-badge {
+  display: inline-block; padding: 2px 6px;
+  font-size: 13px; font-weight: 900; letter-spacing: 0.04em;
+  background: #C8102E; color: var(--white);
+}
+.d-retest {
+  font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; white-space: nowrap;
+  padding: 5px 10px; border: 2px solid var(--black); background: var(--white); color: var(--black);
+}
+.d-retest[aria-pressed="true"] { background: var(--black); color: var(--white); }
+.d-retest:disabled { cursor: default; border-style: dashed; color: var(--gray); }
