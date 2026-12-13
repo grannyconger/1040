@@ -587,3 +587,75 @@ input.fix, .f-line.input .amount.fix, .fix { outline: 3px solid var(--fix); }
 .fs-card p { margin: 0 0 18px; font-size: 16px; line-height: 1.5; }
 .fs-card .btn { font-size: 17px; padding: 10px 22px; }
 .fs-card .fs-fine { margin: 14px 0 0; font-size: 13px; color: #555B66; }
+
+/* =================================================================
+   EXAM DAY (exam.js)
+   ================================================================= */
+/* BEGIN EXAM: the loudest thing on the page. Black on bright yellow. */
+.btn-begin-exam {
+  margin-left: 10px; padding: 8px 18px;
+  font-family: "Archivo", Arial, sans-serif; font-weight: 900; font-size: 17px; letter-spacing: 0.04em;
+  color: #111; background: #FFD60A;
+  border: 3px solid #111; border-radius: 8px; cursor: pointer;
+  box-shadow: 0 3px 0 #111;
+  transition: transform 150ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.btn-begin-exam:hover { background: #FFE14D; }
+.btn-begin-exam:active { transform: translateY(2px); box-shadow: 0 1px 0 #111; }
+.btn-begin-exam:focus-visible { outline: 3px solid #2340B8; outline-offset: 3px; }
+
+/* During the real exam: no practice tools */
+body.real-exam #btn-clear, body.real-exam #btn-answers, body.real-exam #btn-tour,
+body.real-exam #teacher-link, body.real-exam #btn-signout, body.real-exam #btn-exam { display: none !important; }
+body.real-exam .topbar { border-bottom: 6px solid #FFD60A; }
+#btn-check.armed { background: #8A4B00 !important; border-color: #8A4B00 !important; }
+
+.x-rules-card { width: min(600px, calc(100vw - 40px)); border-top-color: #FFD60A; }
+.x-rules-card ul { padding-left: 22px; }
+.x-rules-card li { margin: 4px 0; }
+.x-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.btn.x-big { font-size: 17px; padding: 10px 24px; }
+
+/* Results: nearly full screen */
+.x-results {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  background: rgba(14, 20, 40, 0.78);
+}
+.x-results-card {
+  width: calc(100vw - 64px); height: calc(100vh - 64px);
+  overflow: auto;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 40px; border-radius: 16px;
+  background: white; border-top: 12px solid #FFD60A;
+  text-align: center;
+}
+.x-kicker { margin: 0; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #555B66; }
+.x-results-card h2 { margin: 4px 0 24px; font-size: 40px; color: var(--exam); }
+.x-scores { display: flex; gap: 20px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+.x-score {
+  min-width: 220px; padding: 18px 24px; border-radius: 12px;
+  background: #F4F5F7; border: 2px solid #D8DCE3;
+}
+.x-score span { display: block; font-weight: 800; color: #555B66; }
+.x-score b { display: block; font-family: "Archivo", Arial, sans-serif; font-size: 48px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.x-score small { display: block; color: #555B66; font-size: 14px; }
+.x-score.final { background: var(--exam); border-color: var(--exam); color: white; }
+.x-score.final span, .x-score.final small { color: #D8DCE3; }
+.x-math { margin: 0 0 20px; font-size: 18px; line-height: 1.5; max-width: 60ch; }
+.x-retest {
+  max-width: 64ch; margin: 0 0 24px; padding: 16px 20px; text-align: left;
+  background: #FFF4D6; border-left: 6px solid var(--fix); border-radius: 6px;
+  font-size: 17px; line-height: 1.5;
+}
+.x-retest h3 { margin: 0 0 6px; font-size: 20px; }
+.x-pass { margin: 0 0 24px; font-size: 20px; font-weight: 800; color: var(--ok); }
+
+/* Lock cover: opaque, so nothing on the exam shows through */
+.x-lock { z-index: 90; background: #14213D; backdrop-filter: none; }
+.x-lock-form { display: flex; gap: 8px; justify-content: center; margin: 0 0 8px; }
+.x-lock-form input {
+  width: 160px; padding: 8px 10px; font: inherit; font-size: 18px; text-align: center;
+  border: 2px solid #9AA3B2; border-radius: 6px;
+}
+.x-lock-msg { min-height: 1.5em; margin: 0 !important; color: #8A4B00; font-weight: 800; }

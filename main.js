@@ -12,6 +12,7 @@ import {
   auth, db, isSchoolUser, isTeacher, signInWithGoogle, signInErrorMessage,
   signOut, onAuthStateChanged, SCHOOL_DOMAIN
 } from "./fb.js";
+import { startExam } from "./exam.js";
 import {
   doc, getDoc, setDoc, updateDoc, increment, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
@@ -144,6 +145,7 @@ async function startFor(user) {
   appEl.hidden = false;
   document.body.classList.add("app-on");
   window.startPractice(store);
+  startExam(user, track);
 }
 
 onAuthStateChanged(auth, async function (user) {

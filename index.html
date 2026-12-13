@@ -72,6 +72,8 @@
       <button id="btn-check" class="btn btn-primary">Check my work</button>
       <button id="btn-clear" class="btn-text">Start over</button>
       <button id="btn-answers" class="btn-text" hidden>Show answers</button>
+      <!-- Exam day (exam.js): BEGIN EXAM / CONTINUE EXAM / SEE EXAM RESULTS / BEGIN RETEST -->
+      <button id="btn-exam" class="btn-begin-exam" hidden>BEGIN EXAM</button>
     </div>
   </header>
 
@@ -292,6 +294,49 @@
     </div>
   </section>
 
+  <!-- ===== EXAM DAY (exam.js) ===== -->
+  <!-- Before starting: how the exam is graded -->
+  <div id="x-rules" class="modal" hidden>
+    <div class="modal-card x-rules-card" role="dialog" aria-modal="true" aria-labelledby="x-rules-title">
+      <h2 id="x-rules-title">Before you begin</h2>
+      <div id="x-rules-body"></div>
+      <div class="x-row">
+        <button id="x-rules-go" class="btn btn-exam x-big">Start the exam</button>
+        <button id="x-rules-cancel" class="btn-text">Not yet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- After the second return: both scores and the grade -->
+  <div id="x-results" class="x-results" role="dialog" aria-modal="true" aria-labelledby="x-results-title" hidden>
+    <div class="x-results-card">
+      <p class="x-kicker" id="x-results-kicker">Exam complete</p>
+      <h2 id="x-results-title">Your grade</h2>
+      <div id="x-results-body"></div>
+      <button id="x-results-close" class="btn btn-exam x-big">Close</button>
+    </div>
+  </div>
+
+  <!-- Left full screen during the exam: locked until the teacher types the code -->
+  <div id="x-lock" class="fs-gate x-lock" hidden>
+    <div class="fs-card" role="dialog" aria-modal="true" aria-labelledby="x-lock-title">
+      <h2 id="x-lock-title">Your exam is locked</h2>
+      <div id="x-lock-code">
+        <p>You left full screen. Raise your hand and ask your teacher to unlock your screen.</p>
+        <form id="x-lock-form" class="x-lock-form" autocomplete="off">
+          <label for="x-lock-input" class="sr-only">Teacher code</label>
+          <input id="x-lock-input" type="password" inputmode="numeric" placeholder="Teacher code" autocomplete="off">
+          <button class="btn btn-exam" type="submit">Unlock</button>
+        </form>
+        <p id="x-lock-msg" class="x-lock-msg" role="alert"></p>
+      </div>
+      <div id="x-lock-go" hidden>
+        <p>Unlocked. Go back to full screen to keep working, and stay there until you finish.</p>
+        <button id="x-lock-fs" class="btn btn-exam x-big">Go full screen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== FULL SCREEN REQUIRED (students): covers the page until it's in full screen ===== -->
   <div id="fs-gate" class="fs-gate" hidden>
     <div class="fs-card" role="dialog" aria-modal="true" aria-labelledby="fs-title">
@@ -308,6 +353,8 @@
 
   <!-- Load the client data first, then the program that uses it, then sign-in -->
   <script src="clients.js"></script>
+  <script src="exam-clients.js"></script>
+  <script src="roster.js"></script>
   <script src="app.js"></script>
   <script src="tour.js"></script>
   <script src="confetti.js"></script>

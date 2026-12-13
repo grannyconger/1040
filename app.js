@@ -14,6 +14,15 @@ const MAX_SUBMITS = 2;              // exam format: submits allowed per client
 // Which client is showing right now (0 = the first one)
 let current = 0;
 
+// The clients on screen: the 10 practice clients, or during the exam, one student's 2 returns.
+// examMode is null in practice, or { label: "Exam" | "Retest" } (see enterExamMode below).
+let clients = CLIENTS;
+let examMode = null;
+let practiceStore = null;
+let practiceCurrent = 0;
+// Submits allowed per exam-format client: 2 on practice clients 6 to 10, 1 on the real exam
+function submitsAllowed() { return examMode ? 1 : MAX_SUBMITS; }
+
 
 // ---------- The lines on the 1040 ----------
 // Each line has a number, a label, and a "kind":
@@ -175,22 +184,22 @@ function progressFor(i) {
   if (!store.progress[i]) store.progress[i] = {};
   return store.progress[i];
 }
-function isExam(i) { return i >= EXAM_FROM; }
+function isExam(i) { return !!examMode || i >= EXAM_FROM; }
 // Done = practice client with all 20 points, or exam client that's finished (perfect, or out of submits)
 function isDone(i) {
   const p = store.progress[i];
   if (!p) return false;
   // Exam format also counts as done once the submits are used up
-  return !!p.done || (isExam(i) && (p.attempts || 0) >= MAX_SUBMITS);
+  return !!p.done || (isExam(i) && (p.attempts || 0) >= submitsAllowed());
 }
 // An exam client that's finished can't be changed
 function isLocked(i) { return isExam(i) && isDone(i); }
 function doneCount() {
   let n = 0;
-  CLIENTS.forEach(function (c, i) { if (isDone(i)) n++; });
+  clients.forEach(function (c, i) { if (isDone(i)) n++; });
   return n;
 }
-function firstName(i) { return CLIENTS[i].first.split(" ")[0]; }
+function firstName(i) { return clients[i].first.split(" ")[0]; }
 
 // Read everything the student has entered on the form right now
 function readEntries() {
@@ -242,7 +251,8 @@ function flushSave() {
 function drawTabs() {
   const nav = document.getElementById("client-tabs");
   nav.innerHTML = "";
-  CLIENTS.forEach(function (c, i) {
+  if (examMode) { drawExamTabs(nav); return; }
+  clients.forEach(function (c, i) {
     if (i === EXAM_FROM) {
       const label = document.createElement("span");
       label.className = "tab-group-label";
@@ -266,7 +276,35 @@ function drawTabs() {
   });
   // "3 of 10 done", beside the title
   document.getElementById("progress").textContent =
-    doneCount() > 0 ? doneCount() + " of " + CLIENTS.length + " done" : "";
+    doneCount() > 0 ? doneCount() + " of " + clients.length + " done" : "";
+}
+
+
+// Exam: "Return 1" and "Return 2". Return 2 opens once Return 1 is submitted.
+function drawExamTabs(nav) {
+  const label = document.createElement("span");
+  label.className = "tab-group-label";
+  label.textContent = examMode.label;
+  nav.appendChild(label);
+  clients.forEach(function (c, i) {
+    const b = document.createElement("button");
+    const p = store.progress[i] || {};
+    const open = i === 0 || isDone(0);
+    b.className = "tab exam" + (isDone(i) ? " done" : "") + (i === current ? " active" : "");
+    if (i === current) b.setAttribute("aria-current", "true");
+    b.disabled = !open;
+    if (!open) b.title = "Opens after you submit Return 1";
+    if (isDone(i)) b.title = "Submitted: " + (p.best * 5) + " of 100";
+    b.innerHTML = (isDone(i) ? '<span class="done-mark" aria-hidden="true">&#10003;</span>' : "") + "Return " + (i + 1) +
+      (isDone(i) ? '<span class="sr-only"> (submitted)</span>' : "");
+    b.addEventListener("click", function () {
+      if (i === current || !open) return;
+      current = i;
+      showClient();
+    });
+    nav.appendChild(b);
+  });
+  document.getElementById("progress").textContent = "";
 }
 
 
@@ -381,13 +419,17 @@ function alignDeductionBox() {
 // ---------- Show a client (called when a client button is clicked) ----------
 function showClient() {
   flushSave();
-  const c = CLIENTS[current];
+  const c = clients[current];
   const exam = isExam(current);
 
   document.body.classList.toggle("exam-mode", exam);
+  document.body.classList.toggle("real-exam", !!examMode);
   drawTabs();
   document.getElementById("client-name").textContent =
-    "Client " + (current + 1) + ": " + c.first + ". " + c.last + ", age " + c.age;
+    (examMode ? "Return " : "Client ") + (current + 1) + ": " + c.first + ". " + c.last + ", age " + c.age;
+  document.getElementById("exam-note").textContent = examMode
+    ? examMode.label + ": one submit, scored out of 100. After you submit, wrong boxes get an orange outline."
+    : "Exam format: 2 submits, your best score counts, and wrong boxes get an outline but no hint.";
   document.getElementById("client-story").textContent = c.story;
   document.getElementById("exam-note").hidden = !exam;
   drawW2(c);
@@ -395,6 +437,7 @@ function showClient() {
   drawLines(PAGE2_LINES, "page2-lines", c);
   alignDeductionBox();
   disarmStartOver();
+  if (submitArmed) disarmSubmit();
   clearMarks();
   fillEntries(progressFor(current).entries || {});   // bring back this client's saved work
   setLocked(isLocked(current));
@@ -403,8 +446,8 @@ function showClient() {
   // A finished exam client shows its final marks and score again
   if (isLocked(current)) {
     showMarks(grade(), false);
-    showScore(finalMessage(progressFor(current)), "score-final", true);
-  } else if (exam && !(progressFor(current).attempts) && !tourRunning()) {
+    showScore(examMode ? examMessage(progressFor(current)) : finalMessage(progressFor(current)), "score-final", true);
+  } else if (exam && !examMode && !(progressFor(current).attempts) && !tourRunning()) {
     showExamIntro();
   }
 }
@@ -426,6 +469,9 @@ function updateCheckButton() {
   } else if (isLocked(current)) {
     btn.textContent = "Submitted";
     btn.disabled = true;
+  } else if (examMode) {
+    btn.textContent = "Submit Return " + (current + 1);
+    btn.disabled = false;
   } else {
     btn.textContent = "Submit (" + ((p.attempts || 0) + 1) + " of " + MAX_SUBMITS + ")";
     btn.disabled = false;
@@ -488,7 +534,7 @@ function hintAfter(el) {
 // ---------- Grade the form (does not change anything on screen) ----------
 // Returns every box with right/wrong and a hint, plus the rubric points.
 function grade() {
-  const c = CLIENTS[current];
+  const c = clients[current];
   const ans = answersFor(c);
   const box = {};
 
@@ -569,7 +615,7 @@ function showScore(text, kind, withNext) {
   if (withNext && next !== null) {
     const btn = document.createElement("button");
     btn.className = "btn btn-primary";
-    btn.textContent = "Next: client " + (next + 1) + ", " + firstName(next);
+    btn.textContent = examMode ? "Go to Return " + (next + 1) : "Next: client " + (next + 1) + ", " + firstName(next);
     btn.addEventListener("click", function () {
       current = next;
       showClient();
@@ -585,6 +631,12 @@ function showScore(text, kind, withNext) {
   score.appendChild(x);
 }
 
+// Exam: "Return 1 submitted: 85 of 100."
+function examMessage(p) {
+  return "Return " + (current + 1) + " submitted: " + (p.best * 5) + " of 100. " +
+    "Green outlines are right; orange ones were wrong. You can look, but not change it.";
+}
+
 function finalMessage(p) {
   return "Final score: " + p.best + " of " + MAX_POINTS + " points (your best of " +
     (p.attempts || 0) + (p.attempts === 1 ? " submit)." : " submits).");
@@ -592,8 +644,27 @@ function finalMessage(p) {
 
 
 // ---------- "Check my work" / "Submit" ----------
+// The real exam has one submit, so Submit takes two clicks
+let submitArmed = false;
+let submitTimer = null;
+function disarmSubmit() {
+  clearTimeout(submitTimer);
+  submitArmed = false;
+  document.getElementById("btn-check").classList.remove("armed");
+  updateCheckButton();
+}
+
 function checkWork() {
   if (isLocked(current)) return;
+  if (examMode && !submitArmed) {
+    const btn = document.getElementById("btn-check");
+    submitArmed = true;
+    btn.classList.add("armed");
+    btn.textContent = "Submit? You can't change it after. Click again";
+    submitTimer = setTimeout(disarmSubmit, 5000);
+    return;
+  }
+  if (examMode) { clearTimeout(submitTimer); submitArmed = false; document.getElementById("btn-check").classList.remove("armed"); }
   clearMarks();
   const exam = isExam(current);
   const g = grade();
@@ -611,13 +682,13 @@ function checkWork() {
   p.total = MAX_POINTS;
   const perfect = g.points === MAX_POINTS;
   const wasDone = !!p.done;
-  if (perfect || (exam && p.attempts >= MAX_SUBMITS)) p.done = true;
+  if (perfect || (exam && p.attempts >= submitsAllowed())) p.done = true;
   store.recordCheck(current, p, attempt);
   if (p.done && !wasDone) drawTabs();
   updateCheckButton();
 
   const name = firstName(current);
-  const allDone = doneCount() === CLIENTS.length;
+  const allDone = doneCount() === clients.length;
 
   if (!exam) {
     if (!perfect) {
@@ -626,6 +697,13 @@ function checkWork() {
     }
     showScore("20 of 20 points. " + name + "'s return is done." + (allDone ? " That's all 10 clients." : ""), "score-good", true);
     celebrate();
+    return;
+  }
+
+  // The real exam: one submit, then view-only with outlines and the score out of 100
+  if (examMode) {
+    setLocked(true);
+    showScore(examMessage(p), perfect ? "score-good" : "score-final", true);
     return;
   }
 
@@ -644,8 +722,8 @@ function checkWork() {
 
 // The next client after this one that isn't done yet (wraps around), or null if all are done
 function nextUnfinished() {
-  for (let k = 1; k < CLIENTS.length; k++) {
-    const i = (current + k) % CLIENTS.length;
+  for (let k = 1; k < clients.length; k++) {
+    const i = (current + k) % clients.length;
     if (!isDone(i)) return i;
   }
   return null;
@@ -679,7 +757,7 @@ function hintFor(lineNum, got, c) {
 function showAnswers() {
   if (!store.isTeacher) return;
   clearMarks();
-  const c = CLIENTS[current];
+  const c = clients[current];
   const ans = answersFor(c);
 
   // Put a red answer next to an element
@@ -751,7 +829,7 @@ new ResizeObserver(alignDeductionBox).observe(document.querySelector(".form1040"
 // The teacher isn't required to. Browsers without full screen support aren't blocked.
 function fullScreenSupported() { return !!(document.documentElement.requestFullscreen && document.fullscreenEnabled); }
 function updateFullScreenGate() {
-  const need = store && !store.isTeacher && fullScreenSupported() && !document.fullscreenElement;
+  const need = store && !store.isTeacher && !examMode && fullScreenSupported() && !document.fullscreenElement;
   const gate = document.getElementById("fs-gate");
   gate.hidden = !need;
   if (need) document.getElementById("fs-go").focus();
@@ -770,7 +848,7 @@ function startPractice(s) {
   updateFullScreenGate();
 
   // Open on the client they were last working on, or else the first one not done
-  if (typeof store.lastClient === "number" && CLIENTS[store.lastClient]) current = store.lastClient;
+  if (typeof store.lastClient === "number" && clients[store.lastClient]) current = store.lastClient;
   else current = nextUnfinishedFrom(0);
 
   // Save as the student types or clicks a box
@@ -795,10 +873,41 @@ function startPractice(s) {
   showClient();
 }
 
+// ---------- The real exam (exam.js calls these) ----------
+// pair: the student's 2 returns. examStore: the same shape as the practice store,
+// saving to exams/{uid} instead. label: "Exam" or "Retest".
+function enterExamMode(pair, examStore, label) {
+  flushSave();
+  if (!examMode) { practiceStore = store; practiceCurrent = current; }
+  examMode = { label: label };
+  clients = pair;
+  store = examStore;
+  current = isDone(0) && !isDone(1) ? 1 : 0;
+  closeExamIntro();
+  showClient();
+  updateFullScreenGate();
+  window.scrollTo(0, 0);
+}
+
+function leaveExamMode() {
+  if (!examMode) return;
+  flushSave();
+  if (submitArmed) disarmSubmit();
+  examMode = null;
+  clients = CLIENTS;
+  store = practiceStore;
+  current = practiceCurrent;
+  showClient();
+  updateFullScreenGate();
+}
+window.enterExamMode = enterExamMode;
+window.leaveExamMode = leaveExamMode;
+window.examReturnShowing = function () { return examMode ? current : null; };
+
 // The first client at or after "start" that isn't done (0 if all are done)
 function nextUnfinishedFrom(start) {
-  for (let k = 0; k < CLIENTS.length; k++) {
-    const i = (start + k) % CLIENTS.length;
+  for (let k = 0; k < clients.length; k++) {
+    const i = (start + k) % clients.length;
     if (!isDone(i)) return i;
   }
   return 0;
