@@ -697,3 +697,53 @@ body.real-exam .topbar { border-bottom: 6px solid #FFD60A; }
   .calc-fab:hover { background: #FFE14D; }
   .calc-fab[aria-expanded="true"]:hover { background: #333; }
 }
+
+/* ---------- Exam motion tokens (every exam animation uses these) ---------- */
+:root {
+  --x-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --x-enter: 240ms;        /* pop-ups and the results screen coming in */
+  --x-exit: 180ms;         /* leaving: shorter and quieter (keep in step with LAYER_EXIT_MS in app.js) */
+  --x-rise: 300ms;         /* each piece of content settling in */
+  --x-lead: 120ms;         /* the card lands before its content starts */
+  --x-step: 80ms;          /* between pieces: title, grade, status, returns, math, next steps */
+}
+
+/* The two big exam layers: backdrop fades, card scales from 0.97, content arrives in order */
+.x-layer { opacity: 0; transition: opacity var(--x-exit) var(--x-ease-out); }
+.x-layer.open { opacity: 1; transition-duration: var(--x-enter); }
+.x-layer .x-results-card { transform: scale(0.97); transition: transform var(--x-exit) var(--x-ease-out); }
+.x-layer.open .x-results-card { transform: none; transition-duration: var(--x-enter); }
+.x-layer .x-in {
+  opacity: 0; transform: translateY(10px);
+  transition: opacity var(--x-exit) var(--x-ease-out), transform var(--x-exit) var(--x-ease-out);
+}
+.x-layer.open .x-in {
+  opacity: 1; transform: none;
+  transition-duration: var(--x-rise);
+  transition-delay: calc(var(--x-lead) + var(--i, 0) * var(--x-step));
+}
+@media (prefers-reduced-motion: reduce) {
+  .x-layer .x-results-card, .x-layer .x-in { transform: none !important; }
+}
+
+/* ---------- Results: one big grade, two supporting numbers, then what's next ---------- */
+.x-results-card > h2 { margin: 0 0 8px; font-size: 30px; color: var(--exam); }
+.x-hero { margin: 4px 0 6px; line-height: 1; }
+.x-hero span { display: block; font-size: 18px; font-weight: 800; color: #555B66; letter-spacing: 0.06em; text-transform: uppercase; }
+.x-hero b {
+  display: block; margin: 6px 0 2px;
+  font-family: "Archivo", Arial, sans-serif; font-weight: 900; font-size: 168px; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--exam);
+}
+.x-hero small { display: block; font-size: 18px; font-weight: 700; color: #555B66; }
+.x-status {
+  display: inline-block; margin: 14px 0 26px; padding: 6px 14px; border-radius: 999px;
+  font-size: 18px; font-weight: 800;
+}
+.x-status.pass { background: #E3F2EA; color: var(--ok); }
+.x-status.below { background: #FFF4D6; color: #8A4B00; }
+.x-scores { gap: 16px; margin-bottom: 16px; }
+.x-score { min-width: 200px; padding: 14px 22px; background: white; border: 2px solid #D8DCE3; }
+.x-score b { font-size: 40px; }
+.x-math { color: #3A3F4A; }
+.x-retest { margin-bottom: 28px; }

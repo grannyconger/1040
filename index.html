@@ -308,25 +308,24 @@
   </div>
 
   <!-- After each submit: the score out of 100 and what was wrong (app.js showSubmitted) -->
-  <div id="x-submitted" class="x-results" role="dialog" aria-modal="true" aria-labelledby="x-sub-score" hidden>
+  <div id="x-submitted" class="x-results x-layer" role="dialog" aria-modal="true" aria-labelledby="x-sub-kicker" hidden>
     <div class="x-results-card x-sub-card">
-      <p class="x-kicker" id="x-sub-kicker">Return 1 submitted</p>
-      <p class="x-sub-big"><b id="x-sub-score">0</b><span>out of 100</span></p>
-      <div id="x-sub-notes" class="x-sub-notes"></div>
-      <button id="x-sub-go" class="btn btn-exam x-big">Go to Return 2</button>
+      <h2 class="x-kicker x-in" id="x-sub-kicker" style="--i:0">Return 1 submitted</h2>
+      <p class="x-sub-big x-in" style="--i:1"><b id="x-sub-score">0</b><span>out of 100</span></p>
+      <div id="x-sub-notes" class="x-sub-notes x-in" style="--i:2"></div>
+      <button id="x-sub-go" class="btn btn-exam x-big x-in" style="--i:3">Go to Return 2</button>
     </div>
   </div>
 
   <!-- After the second return: both scores and the grade -->
-  <div id="x-results" class="x-results" role="dialog" aria-modal="true" aria-labelledby="x-results-title" hidden>
+  <div id="x-results" class="x-results x-layer" role="dialog" aria-modal="true" aria-labelledby="x-results-title" hidden>
     <div class="x-results-card">
-      <p class="x-kicker" id="x-results-kicker">Exam complete</p>
-      <h2 id="x-results-title">Your grade</h2>
+      <h2 id="x-results-title" class="x-in" style="--i:0">Exam complete</h2>
       <div id="x-results-body"></div>
-      <div class="x-row x-center">
-        <button id="x-review-exam" class="btn x-big">Review my exam</button>
-        <button id="x-review-retest" class="btn x-big" hidden>Review my retest</button>
-        <button id="x-results-close" class="btn btn-exam x-big">Close</button>
+      <div id="x-results-actions" class="x-row x-center x-in">
+        <button id="x-review-retest" class="btn btn-exam x-big" hidden>Review my retest</button>
+        <button id="x-review-exam" class="btn btn-exam x-big">Review my exam</button>
+        <button id="x-results-close" class="btn x-big">Back to practice</button>
       </div>
     </div>
   </div>

@@ -231,74 +231,79 @@ export function startExam(user, track) {
   }
 
   // ---------- Results ----------
-  function tile(label, value, note, final) {
-    return '<div class="x-score' + (final ? " final" : "") + '"><span>' + label + "</span><b>" + value + "</b>" +
+  // One supporting number: "Return 1 · 85 · 50% of your grade"
+  function tile(label, value, note) {
+    return '<div class="x-score"><span>' + label + "</span><b>" + value + "</b>" +
       (note ? "<small>" + note + "</small>" : "") + "</div>";
+  }
+  // The grade: the one big thing on the screen, with mastery said in words (not only colour)
+  function hero(grade, i) {
+    const pass = grade >= PASSING;
+    return '<div class="x-hero x-in" style="--i:' + i + '"><span>Your grade</span><b>' + fmt(grade) + "</b>" +
+      '<small>out of 100</small></div>' +
+      '<p class="x-status ' + (pass ? "pass" : "below") + ' x-in" style="--i:' + (i + 1) + '">' +
+      (pass ? "&#10003; Mastery reached (80 or higher)" : "Below mastery (80)") + "</p>";
   }
 
   function showResults(justFinished, which) {
     const hasRetest = done("retest");
     const g = gradeOf("exam");
-    let html = "", title, kicker;
+    let html = "", title, step = 5;
 
     if (hasRetest) {
       const rg = gradeOf("retest");
-      const blended = Math.min(RETEST_CAP, 0.7 * rg + 0.3 * g);
-      const newGrade = retestGrade(g, rg);
-      kicker = justFinished && which === "retest" ? "Retest complete" : "Exam and retest";
-      title = "Your grade: " + fmt(newGrade);
-      html += '<div class="x-scores">' +
-        tile("Retest return 1", scoreAt("retest", "0"), "out of 100") +
-        tile("Retest return 2", scoreAt("retest", "1"), "out of 100") +
-        tile("Retest grade", fmt(rg), "average of the two") +
-        tile("Exam grade", fmt(g), "your first try") +
-        tile("New grade", fmt(newGrade), "", true) + "</div>";
       const raw = 0.7 * rg + 0.3 * g;
-      html += '<p class="x-math">70% of your retest grade (' + fmt(rg) + ") + 30% of your exam grade (" + fmt(g) + ") = " +
-        fmt(raw) + (raw > RETEST_CAP ? ", capped at 80" : Math.ceil(raw) !== raw ? ", rounded up to " + Math.ceil(raw) : "") + ".";
-      if (blended < g) html += " That's lower than your exam grade, so your exam grade of " + fmt(g) + " stands.";
-      html += "</p>";
-    } else {
-      kicker = justFinished ? "Exam complete" : "Your exam";
-      title = "Your grade: " + fmt(g);
+      const newGrade = retestGrade(g, rg);
+      title = justFinished && which === "retest" ? "Retest complete" : "Your exam and retest";
+      html += hero(newGrade, 1);
       html += '<div class="x-scores">' +
-        tile("Return 1", scoreAt("exam", "0"), "out of 100 · 50% of your grade") +
-        tile("Return 2", scoreAt("exam", "1"), "out of 100 · 50% of your grade") +
-        tile("Final grade", fmt(g), "", true) + "</div>";
+        '<div class="x-in" style="--i:3">' + tile("Retest grade", fmt(rg), "returns: " + scoreAt("retest", "0") + " and " + scoreAt("retest", "1") + " · counts 70%") + "</div>" +
+        '<div class="x-in" style="--i:4">' + tile("Exam grade", fmt(g), "your first try · counts 30%") + "</div></div>";
+      html += '<p class="x-math x-in" style="--i:5">70% × ' + fmt(rg) + " + 30% × " + fmt(g) + " = " + fmt(raw) +
+        (raw > RETEST_CAP ? ", capped at 80" : Math.ceil(raw) !== raw ? ", rounded up to " + Math.ceil(raw) : "") + ".";
+      if (Math.min(RETEST_CAP, Math.ceil(raw)) < g) html += " That's lower than your exam grade, so your exam grade of " + fmt(g) + " stands.";
+      html += "</p>";
+      step = 6;
+    } else {
+      title = justFinished ? "Exam complete" : "Your exam";
       const avg = (scoreAt("exam", "0") + scoreAt("exam", "1")) / 2;
-      html += '<p class="x-math">Each return counts for half: (' + scoreAt("exam", "0") + " + " + scoreAt("exam", "1") +
-        ") ÷ 2 = " + fmt(avg) + (avg !== g ? ", rounded up to " + g : "") + ".</p>";
-      if (g >= PASSING) {
-        html += '<p class="x-pass">Nice work. You scored 80 or higher, so you\'re done.</p>';
-      } else {
-        html += '<div class="x-retest"><h3>Your grade is under 80, so you\'ll take a retest</h3>' +
-          "<p>Your teacher will turn on your retest. When they do, a <b>BEGIN RETEST</b> button shows at the top right of this page.</p>" +
-          "<ul><li>The retest is 2 new tax returns in the same format: one submit each, scored out of 100.</li>" +
-          "<li>Your new grade will be <b>70% of your retest grade plus 30% of this grade</b>.</li>" +
-          "<li>Your new grade can't go above <b>80</b>, and it can't be lower than this grade.</li></ul>" +
-          "<p>Until then, click <b>Review my exam</b> to see your answers next to the correct ones.</p></div>";
+      html += hero(g, 1);
+      html += '<div class="x-scores">' +
+        '<div class="x-in" style="--i:3">' + tile("Return 1", scoreAt("exam", "0"), "counts 50%") + "</div>" +
+        '<div class="x-in" style="--i:4">' + tile("Return 2", scoreAt("exam", "1"), "counts 50%") + "</div></div>";
+      html += '<p class="x-math x-in" style="--i:5">(' + scoreAt("exam", "0") + " + " + scoreAt("exam", "1") + ") ÷ 2 = " + fmt(avg) +
+        (avg !== g ? ", rounded up to " + g : "") + ".</p>";
+      if (g < PASSING) {
+        html += '<div class="x-retest x-in" style="--i:6"><h3>What happens next: a retest</h3>' +
+          "<p>Your teacher will turn it on. Then a <b>BEGIN RETEST</b> button shows at the top right of this page.</p>" +
+          "<ul><li>2 new tax returns, the same format: one submit each, scored out of 100.</li>" +
+          "<li>Your new grade = <b>70% of your retest grade + 30% of this grade</b>.</li>" +
+          "<li>It can't go above <b>80</b>, and it can't be lower than this grade.</li></ul></div>";
+        step = 7;
       }
     }
-    $("x-results-kicker").textContent = kicker;
     $("x-results-title").textContent = title;
     $("x-results-body").innerHTML = html;
+    $("x-results-actions").style.setProperty("--i", step);
+    // One filled button: review the latest attempt. The other review stays a quiet outline.
     $("x-review-retest").hidden = !hasRetest;
-    $("x-results").hidden = false;
-    $("x-results-close").focus();
+    $("x-review-exam").className = "btn x-big" + (hasRetest ? "" : " btn-exam");
+    window.openLayer($("x-results"));
+    (hasRetest ? $("x-review-retest") : $("x-review-exam")).focus();
   }
 
   // Review: the submitted returns, view-only, with the correct answer beside each wrong box
   function review(which) {
-    $("x-results").hidden = true;
     finishedNow = false;
+    window.closeLayer($("x-results"));
     window.enterExamMode(pairFor(which), makeStore(which), which === "exam" ? "Exam review" : "Retest review", true);
   }
   $("x-review-exam").addEventListener("click", function () { review("exam"); });
   $("x-review-retest").addEventListener("click", function () { review("retest"); });
 
   $("x-results-close").addEventListener("click", function () {
-    $("x-results").hidden = true;
-    if (finishedNow) {
+    window.closeLayer($("x-results"));
+    if (finishedNow || document.body.classList.contains("real-exam")) {
       finishedNow = false;
       window.leaveExamMode();
     }

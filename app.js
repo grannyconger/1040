@@ -465,6 +465,7 @@ function setLocked(locked) {
 // "Check my work" for practice; "Submit (1 of 2)" for exam format
 function updateCheckButton() {
   const btn = document.getElementById("btn-check");
+  btn.hidden = !!(examMode && examMode.review);   // nothing to submit while reviewing
   const p = progressFor(current);
   if (!isExam(current)) {
     btn.textContent = "Check my work";
@@ -636,6 +637,10 @@ function showScore(text, kind, withNext) {
 
 // Exam: "Return 1 submitted: 85 of 100."
 function examMessage(p) {
+  if (examMode.review) {
+    return "Return " + (current + 1) + ": " + (p.best * 5) + " of 100. " +
+      "Orange boxes were wrong; the correct answer is in red beside each one.";
+  }
   return "Return " + (current + 1) + " submitted: " + (p.best * 5) + " of 100. " +
     "Green outlines are right; orange ones were wrong. You can look, but not change it.";
 }
@@ -724,6 +729,25 @@ function checkWork() {
   if (perfect) celebrate();
 }
 
+// ---------- Big exam pop-ups: fade in (240ms), fade out (180ms), inert while leaving ----------
+// The motion lives in style.css (.x-layer). exam.js uses these too.
+const LAYER_EXIT_MS = 180;
+function openLayer(el) {
+  clearTimeout(el._closeTimer);
+  el.hidden = false;
+  el.inert = false;
+  void el.offsetWidth;            // start from the closed state so the entrance plays
+  el.classList.add("open");
+}
+function closeLayer(el) {
+  if (el.hidden) return;
+  el.classList.remove("open");
+  el.inert = true;
+  el._closeTimer = setTimeout(function () { el.hidden = true; el.inert = false; }, LAYER_EXIT_MS);
+}
+window.openLayer = openLayer;
+window.closeLayer = closeLayer;
+
 // ---------- The real exam: the big "Return N: X of 100" pop-up after each submit ----------
 // Lists the rubric items that were wrong, with the points each cost (out of 100).
 const RUBRIC_NOTES = {
@@ -760,11 +784,11 @@ function showSubmitted(g) {
   const go = document.getElementById("x-sub-go");
   go.textContent = next !== null ? "Go to Return " + (next + 1) : "See my grade";
   go.onclick = function () {
-    document.getElementById("x-submitted").hidden = true;
+    closeLayer(document.getElementById("x-submitted"));
     if (next !== null) { current = next; showClient(); window.scrollTo(0, 0); }
     else if (store.onAllSubmitted) store.onAllSubmitted();
   };
-  document.getElementById("x-submitted").hidden = false;
+  openLayer(document.getElementById("x-submitted"));
   go.focus();
 }
 
@@ -938,7 +962,7 @@ function enterExamMode(pair, examStore, label, review) {
   clients = pair;
   store = examStore;
   current = isDone(0) && !isDone(1) ? 1 : 0;
-  document.getElementById("x-submitted").hidden = true;
+  const sub = document.getElementById("x-submitted"); sub.hidden = true; sub.classList.remove("open");
   closeExamIntro();
   showClient();
   updateFullScreenGate();
@@ -950,7 +974,7 @@ function leaveExamMode() {
   flushSave();
   if (submitArmed) disarmSubmit();
   examMode = null;
-  document.getElementById("x-submitted").hidden = true;
+  const sub = document.getElementById("x-submitted"); sub.hidden = true; sub.classList.remove("open");
   clients = CLIENTS;
   store = practiceStore;
   current = practiceCurrent;
