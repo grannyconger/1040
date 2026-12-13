@@ -187,7 +187,11 @@ export function startExam(user, track) {
     active = which;
     finishedNow = false;
     refreshButton();
-    window.enterExamMode(pairFor(which), makeStore(which), which === "exam" ? "Exam" : "Retest");
+    try {
+      window.enterExamMode(pairFor(which), makeStore(which), which === "exam" ? "Exam" : "Retest");
+    } catch (err) {
+      console.error("Couldn't open the exam", err);   // the lock below still applies
+    }
     if (fullScreenWorks() && !document.fullscreenElement) lock("go");
   }
 
@@ -331,6 +335,20 @@ export function startExam(user, track) {
     }
     if (active) lock("code");
   });
+
+  // Switching to another app, desktop, tab or window during the exam also locks it:
+  // on a Mac, Cmd+Tab and swiping leave the page in full screen without the browser saying so.
+  function lockIfWorking() {
+    if (active && fullScreenWorks() && $("x-lock").hidden) lock("code");
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) lockIfWorking(); });
+  window.addEventListener("blur", lockIfWorking);
+
+  // Safety net: once a second, an exam that isn't in full screen gets locked,
+  // even if the browser never sent the "left full screen" event.
+  setInterval(function () {
+    if (active && fullScreenWorks() && !document.fullscreenElement && $("x-lock").hidden) lock("code");
+  }, 1000);
 
   $("x-lock-form").addEventListener("submit", function (e) {
     e.preventDefault();
