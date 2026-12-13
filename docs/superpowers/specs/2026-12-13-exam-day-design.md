@@ -45,7 +45,7 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 - Unique, made-up names for every profile.
 - Return 1 in each pair has **no apartment number**. Return 2 **has one**.
 - In each pair, one return is a dependent and one isn't, and which one comes first is randomized. **Nobody has digital assets.** Everyone files Single (as in practice).
-- Difficulty: similar to the hardest practice clients (8 to 10). Each pair is balanced against every other pair.
+- Difficulty: similar to the hardest practice clients, but with no 401(k) on any exam return. Each pair is balanced against every other pair.
 - One submit per return. Score out of 100. Final grade = average of the two.
 - Retest: switched on per student by the teacher. Two shared profiles. Grade = max(original, min(80, 0.7 × retest final + 0.3 × original final)). It never lowers a grade.
 - The exam switch is per class: 2B, 4B and Test each have their own switch.
@@ -59,9 +59,10 @@ The practice site (clients 1 to 10) teaches students to fill in a simplified 104
 
 - `EXAM_CLIENTS`: 24 versions, each a pair `[return1, return2]`, in the same shape as `CLIENTS` in `clients.js`.
 - `RETEST_CLIENTS`: one pair.
-- Every return has a 401(k) (Box 12 code D, so Box 1 is less than Box 3), the trap from the hardest practice clients.
+- **No 401(k) on any exam or retest return** (teacher's decision): Box 1 = Box 3 and there is no Box 12.
+- Difficulty matches the hardest non-401(k) practice clients (6 to 8), and every return has a Box 4 (Social Security tax) larger than Box 2 (federal income tax withheld), the distractor from client 8.
 - Every pair has one refund and one amount owed.
-- Wages for each return fall in a fixed band, so all pairs have comparable numbers.
+- Wages for each return fall in a fixed band ($26,000 to $42,000), so all pairs have comparable numbers.
 - Dependents must be believable: under 19, or a full-time student under 24, and the story says so. Non-dependents support themselves.
 - Line 24 comes from the same formula as `clients.js`: 10% to $12,400, 12% to $50,400, midpoint of the $50 table row, rounded. Box 4 = Box 3 × 6.2%, Box 6 = Box 5 × 1.45%.
 - Generate the profiles with a script and check them with a test: math, apartment rules, one dependent per pair, one refund and one owe per pair, unique names and SSNs across all 50 returns.
