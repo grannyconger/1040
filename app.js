@@ -455,12 +455,26 @@ function showClient() {
   }
 }
 
-// Turn the form's inputs on or off (a finished exam client is read-only)
+// Turn the form's inputs on or off (a finished exam client is read-only).
+// Read-only, not disabled: Chrome takes boxes that become disabled right after a save as a
+// submitted address form and pops up "Save address?", which steals focus and locks the exam.
 function setLocked(locked) {
   document.querySelectorAll(".f-grid input[data-field], .f-lines input[data-line], input[name=status], input[name=digital], #dep-you")
-    .forEach(function (inp) { inp.disabled = locked; });
+    .forEach(function (inp) {
+      inp.disabled = false;
+      inp.readOnly = locked;                       // text boxes (radios and checkboxes are guarded below)
+      inp.classList.toggle("is-locked", locked);
+      if (locked) inp.setAttribute("aria-readonly", "true"); else inp.removeAttribute("aria-readonly");
+    });
   document.getElementById("btn-clear").hidden = locked;
 }
+// readOnly doesn't stop radios and checkboxes, so a locked one ignores clicks (and Space)
+document.addEventListener("click", function (e) {
+  const t = e.target;
+  if (t instanceof HTMLInputElement && (t.type === "radio" || t.type === "checkbox") && t.classList.contains("is-locked")) {
+    e.preventDefault();
+  }
+}, true);
 
 // "Check my work" for practice; "Submit (1 of 2)" for exam format
 function updateCheckButton() {
@@ -952,6 +966,7 @@ function startPractice(s) {
 
   // SSN typed without dashes: add them when the student leaves the box
   document.getElementById("h-ssn").addEventListener("blur", function () {
+    if (this.readOnly) return;
     const formatted = formatSsn(this.value);
     if (formatted !== this.value) { this.value = formatted; saveCurrent(); }
   });

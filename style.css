@@ -660,6 +660,7 @@ body.real-exam .topbar { border-bottom: 6px solid #FFD60A; }
 /* Lock cover: opaque, so nothing on the exam shows through */
 .x-lock { z-index: 90; background: #14213D; backdrop-filter: none; }
 .x-lock-form { display: flex; gap: 8px; justify-content: center; margin: 0 0 8px; }
+.x-lock-secret { -webkit-text-security: disc; text-security: disc; }   /* hides the code without being a password box */
 .x-lock-form input {
   width: 160px; padding: 8px 10px; font: inherit; font-size: 18px; text-align: center;
   border: 2px solid #9AA3B2; border-radius: 6px;
@@ -795,3 +796,7 @@ body.real-exam .topbar { border-bottom: 6px solid #FFD60A; }
 .x-sub-notes h3 { margin: 0 0 6px; font-size: clamp(16px, 2.4vh, 22px); }
 .x-sub-notes li { padding: clamp(4px, 0.9vh, 10px) 4px; font-size: clamp(14px, 2vh, 19px); }
 .x-sub-perfect { text-align: left; }
+
+/* A submitted exam return: read-only boxes (not disabled, so Chrome doesn't offer to save an address) */
+input.is-locked { cursor: default; caret-color: transparent; }
+input[type=radio].is-locked, input[type=checkbox].is-locked { opacity: 0.7; }
