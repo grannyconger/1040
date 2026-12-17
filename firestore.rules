@@ -4,6 +4,7 @@ rules_version = '2';
 // - Only verified @greermiddlecollege.org Google accounts get in.
 // - Each student reads and writes only their own document: users/{their uid}.
 // - The teacher can read every student's document (never write them).
+// - The one exception: the teacher can reset a student's retest (exams/{uid}, below).
 // - Exam day: settings/exam and retests/{email} are the teacher's switches;
 //   exams/{uid} is each student's exam, and a submitted return can't be changed.
 service cloud.firestore {
@@ -76,6 +77,13 @@ service cloud.firestore {
         && stays('exam', '0') && stays('exam', '1')
         && stays('retest', '0') && stays('retest', '1')
         && (retestUnchanged() || retestAllowed());
+
+      // The teacher's Reset retest button: removes the whole retest (and unlocks the screen)
+      // so the student starts it over. It can't touch the exam returns or anything else.
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['retest', 'locked', 'lastActive'])
+        && !('retest' in request.resource.data)
+        && request.resource.data.get('locked', false) == false;
 
       allow delete: if false;
     }

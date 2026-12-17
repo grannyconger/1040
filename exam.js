@@ -100,6 +100,7 @@ export function startExam(user, track) {
   onSnapshot(ref, function (snap) {
     rec = snap.exists() ? snap.data() : {};
     loaded = true;
+    if (active === "retest" && !started("retest")) retestWasReset();
     resumeCheck();
     refreshButton();
   }, function (err) { console.error(err); });
@@ -232,12 +233,13 @@ export function startExam(user, track) {
       markTourSeen: function () {}, clearEntries: function () {},
       onAllSubmitted: function () { showResults(true, which); },
       saveEntries: function (i, entries) {
-        if (sub(which, String(i))) return Promise.resolve();
+        if (!started(which) || sub(which, String(i))) return Promise.resolve();   // not started: the teacher reset it
         return track(updateDoc(ref, {
           [which + "." + i + ".entries"]: entries, lastActive: serverTimestamp()
         }));
       },
       recordCheck: function (i, p) {
+        if (!started(which)) return Promise.resolve();   // the teacher reset it
         const ret = { entries: p.entries, submitted: true, points: p.best, score: scoreOf(p.best), at: Date.now() };
         rec[which] = Object.assign({}, rec[which], { [String(i)]: ret });
         const saved = track(updateDoc(ref, { [which + "." + i]: ret, lastActive: serverTimestamp() }));
@@ -245,6 +247,17 @@ export function startExam(user, track) {
         return saved;
       }
     };
+  }
+
+  // The teacher pressed Reset retest while this student was on it: back to practice,
+  // and BEGIN RETEST starts it over with blank returns.
+  function retestWasReset() {
+    active = null;
+    waiting = null;
+    finishedNow = false;
+    $("x-lock").hidden = true;
+    window.leaveExamMode();
+    refreshButton();
   }
 
   function finish(which) {

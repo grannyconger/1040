@@ -55,3 +55,10 @@
 }
 .d-retest[aria-pressed="true"] { background: var(--black); color: var(--white); }
 .d-retest:disabled { cursor: default; border-style: dashed; color: var(--gray); }
+.d-reset {
+  display: block; margin-top: 6px;
+  font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+  padding: 3px 8px; border: 2px solid var(--black); background: var(--white); color: var(--black);
+}
+.d-reset.sure { background: #C8102E; border-color: #C8102E; color: var(--white); }
+.d-reset:disabled { cursor: default; opacity: 0.6; }
