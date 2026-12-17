@@ -1,13 +1,14 @@
 // exam-dash.js
 // The teacher's exam dashboard: a switch per class to open the exam, and one row per
-// rostered student with both returns, the grade, the full-screen lock, and the retest switch.
+// rostered student with both returns, the grade, the full-screen lock, the retest switch,
+// and Reset retest (erases a student's retest so they start it over).
 // Updates live. Data shapes are described at the top of exam.js.
 
 import {
   auth, db, isTeacher, signInWithGoogle, signInErrorMessage, onAuthStateChanged
 } from "./fb.js";
 import {
-  collection, doc, onSnapshot, setDoc
+  collection, doc, onSnapshot, setDoc, updateDoc, deleteField, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 import { finalOf, retestGrade, fmt } from "./exam-grade.js";
 
@@ -16,6 +17,9 @@ const PASSING = 80;
 const $ = (id) => document.getElementById(id);
 
 let exams = {};      // email -> exams record
+let examIds = {};    // email -> exams document id (the student's uid)
+let armed = null;    // email whose Reset retest was clicked once and waits for the second click
+let armTimer = null;
 let names = {};      // email -> name (from the practice sign-in)
 let open = {};       // period -> bool
 let retests = {};    // email -> bool
@@ -42,7 +46,8 @@ onAuthStateChanged(auth, function (user) {
   const fail = function (err) { console.error(err); $("d-summary").textContent = "Couldn't load. Reload the page to try again."; };
   stops.push(onSnapshot(collection(db, "exams"), function (snap) {
     exams = {};
-    snap.docs.forEach(function (d) { const x = d.data(); if (x.email) exams[x.email] = x; });
+    examIds = {};
+    snap.docs.forEach(function (d) { const x = d.data(); if (x.email) { exams[x.email] = x; examIds[x.email] = d.id; } });
     draw();
   }, fail));
   stops.push(onSnapshot(collection(db, "users"), function (snap) {
@@ -108,6 +113,30 @@ function draw() {
       });
     });
   });
+  document.querySelectorAll(".d-reset").forEach(function (b) {
+    b.addEventListener("click", function () { resetRetest(b); });
+  });
+}
+
+// Reset retest: the first click asks, the second (within 5 seconds) erases the student's
+// retest returns and unlocks their screen. Their exam returns and the retest switch stay.
+function resetRetest(b) {
+  const email = b.dataset.email;
+  clearTimeout(armTimer);
+  if (armed !== email) {
+    armed = email;
+    armTimer = setTimeout(function () { armed = null; draw(); }, 5000);
+    draw();
+    return;
+  }
+  armed = null;
+  b.disabled = true;
+  b.textContent = "Resetting…";
+  updateDoc(doc(db, "exams", examIds[email]), {
+    retest: deleteField(), locked: false, lastActive: serverTimestamp()
+  }).catch(function (err) {
+    console.error(err); b.disabled = false; alertRow(b, "Didn't reset");
+  });
 }
 
 function alertRow(b, text) { b.textContent = text; }
@@ -130,7 +159,14 @@ function rowFor(r) {
   // Retest switch: only for a finished exam under 80
   const can = examDone && low;
   html += '<td class="split"><button class="d-retest" data-email="' + esc(r.email) + '" aria-pressed="' + on + '"' +
-    (can || on ? "" : " disabled") + ">" + (on ? "Retest ON" : can ? "Turn on retest" : "Not needed") + "</button></td>";
+    (can || on ? "" : " disabled") + ">" + (on ? "Retest ON" : can ? "Turn on retest" : "Not needed") + "</button>";
+  // Reset retest: only once the student has started it
+  if (rec && rec.retest && examIds[r.email]) {
+    const sure = armed === r.email;
+    html += '<button class="d-reset' + (sure ? " sure" : "") + '" data-email="' + esc(r.email) + '">' +
+      (sure ? "Click again to erase" : "Reset retest") + "</button>";
+  }
+  html += "</td>";
   html += (on || retestDone ? cell(rec, "retest", "0") + cell(rec, "retest", "1") : "<td></td><td></td>");
   html += '<td class="num">' + (retestDone ? fmt(retestGrade(g, gradeOf(rec, "retest"))) : "") + "</td></tr>";
   return html;
